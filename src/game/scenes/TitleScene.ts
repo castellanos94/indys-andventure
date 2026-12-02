@@ -13,9 +13,9 @@ export class TitleScene extends Phaser.Scene {
 
     this.cameras.main.setBackgroundColor("#101322");
 
-    // Decorative characters preview: Indy, all 4 real cats, and Mahala
-    const indy = this.add.sprite(cx - 120, cy - 88, "indy", 0).setScale(1.8);
-    indy.play("indy-walk");
+    // Decorative characters preview: Chei, all 4 real cats, and Mahala
+    const chei = this.add.sprite(cx - 120, cy - 88, "indy", 0).setScale(1.8);
+    chei.play("indy-walk");
 
     const ikki = this.add.sprite(cx - 64, cy - 84, "cat_ikki", 0).setScale(1.5);
     ikki.play("cat-ikki-idle");
@@ -33,7 +33,7 @@ export class TitleScene extends Phaser.Scene {
     mahala.play("mahala-idle");
 
     this.add
-      .text(cx, cy - 26, "INDY'S ADVENTURE", {
+      .text(cx, cy - 26, "CHEI'S ADVENTURE", {
         fontFamily: "Trebuchet MS, sans-serif",
         fontSize: "34px",
         fontStyle: "bold",

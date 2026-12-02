@@ -214,7 +214,7 @@ export class Level1Scene extends Phaser.Scene {
         {
           speaker: "Ikki",
           portraitKey: "portrait_ikki",
-          text: "¡Miau, Indy! Mahala y Pantalones esperan afuera, pero el sello de esta cámara acaba de activarse.",
+          text: "¡Miau, Chei! Mahala y Pantalones esperan afuera, pero el sello de esta cámara acaba de activarse.",
         },
         {
           speaker: "Ikki",

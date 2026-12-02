@@ -31,8 +31,8 @@ export class EndScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     const summary = won
-      ? `Indy y Mahala protegieron el Corazón del Valle.\n\nCorazones restantes: ${snap.hp}/${snap.maxHp}  ·  Mimos al gato: ${snap.catsPetted}\n(Próximamente: Nivel 3 Catacumbas y Nivel 4 Jefe Final)`
-      : `Los guardianes detuvieron a Indy.\n\nNivel alcanzado: ${snap.levelTitle}  ·  Mimos al gato: ${snap.catsPetted}`;
+      ? `Chei y Mahala protegieron el Corazón del Valle.\n\nCorazones restantes: ${snap.hp}/${snap.maxHp}  ·  Mimos al gato: ${snap.catsPetted}\n(Próximamente: Nivel 3 Catacumbas y Nivel 4 Jefe Final)`
+      : `Los guardianes detuvieron a Chei.\n\nNivel alcanzado: ${snap.levelTitle}  ·  Mimos al gato: ${snap.catsPetted}`;
 
     this.add
       .text(cx, cy - 10, summary, {

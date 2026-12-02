@@ -117,7 +117,7 @@ export class Level2Scene extends Phaser.Scene {
       )
     );
 
-    // Stone Trolls (with aggro radius so they chase if Indy gets close!)
+    // Stone Trolls (with aggro radius so they chase if Chei gets close!)
     this.enemies.push(spawnEnemy(this, 10 * TILE_SIZE, 12.5 * TILE_SIZE, "troll", "x", 85, 135));
     this.enemies.push(spawnEnemy(this, 14 * TILE_SIZE, 7.5 * TILE_SIZE, "troll", "x", -95, 145));
     this.enemies.push(spawnEnemy(this, 18 * TILE_SIZE, 10.5 * TILE_SIZE, "troll", "y", 90, 140));
@@ -142,7 +142,7 @@ export class Level2Scene extends Phaser.Scene {
           {
             speaker: "Mahala",
             portraitKey: "mahala_portrait",
-            text: "¡Indy! Lo lograste... Trajiste el Corazón del Valle intacto a pesar de los trolls.",
+            text: "¡Chei! Lo lograste... Trajiste el Corazón del Valle intacto a pesar de los trolls.",
           },
           {
             speaker: "Pantalones",
