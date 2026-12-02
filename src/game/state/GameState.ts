@@ -2,6 +2,11 @@ import Phaser from "phaser";
 
 export const GAME_EVENTS = new Phaser.Events.EventEmitter();
 
+export const HEART_UNITS = 6;
+export const MAX_HEARTS = 4;
+export const DAMAGE_SLIME = 2; // 1/3 heart
+export const DAMAGE_TROLL = 3; // 1/2 heart
+
 export interface GameProgress {
   hp: number;
   maxHp: number;
@@ -15,16 +20,31 @@ export interface GameProgress {
 }
 
 const DEFAULT_STATE: GameProgress = {
-  hp: 6,
-  maxHp: 6,
+  hp: MAX_HEARTS * HEART_UNITS,
+  maxHp: MAX_HEARTS * HEART_UNITS,
   level: 1,
   levelTitle: "1. La Cámara del Tesoro",
   hasKey: false,
   hasRelic: false,
-  objective: "Habla con el Gato Guía (E) y busca la llave",
+  objective: "Habla con Ikki [E] y busca la llave dorada",
   catsPetted: 0,
   muted: false,
 };
+
+export function formatHearts(units: number): string {
+  const whole = Math.floor(units / HEART_UNITS);
+  const rem = units % HEART_UNITS;
+  if (rem === 0) return `${whole}`;
+  const fractions: Record<number, string> = {
+    1: "1/6",
+    2: "1/3",
+    3: "1/2",
+    4: "2/3",
+    5: "5/6",
+  };
+  const frac = fractions[rem] ?? `${rem}/6`;
+  return whole > 0 ? `${whole} ${frac}` : frac;
+}
 
 class GameStateStore {
   private state: GameProgress = { ...DEFAULT_STATE };
@@ -63,15 +83,15 @@ class GameStateStore {
     this.emit();
   }
 
-  damage(amount: number): number {
-    this.state.hp = Math.max(0, this.state.hp - amount);
+  damage(units: number): number {
+    this.state.hp = Math.max(0, this.state.hp - units);
     this.emit();
     return this.state.hp;
   }
 
-  heal(amount: number): boolean {
+  healHearts(hearts: number): boolean {
     if (this.state.hp >= this.state.maxHp) return false;
-    this.state.hp = Math.min(this.state.maxHp, this.state.hp + amount);
+    this.state.hp = Math.min(this.state.maxHp, this.state.hp + Math.round(hearts * HEART_UNITS));
     this.emit();
     return true;
   }

@@ -131,7 +131,7 @@ export class Level1Scene extends Phaser.Scene {
     for (const e of this.enemies) {
       this.physics.add.collider(e.sprite, walls);
       this.physics.add.overlap(this.player.sprite, e.sprite, () => {
-        this.handleEnemyHit(e.sprite.x, e.sprite.y);
+        this.handleEnemyHit(e.sprite.x, e.sprite.y, e.damage);
       });
     }
 
@@ -231,7 +231,7 @@ export class Level1Scene extends Phaser.Scene {
     }
 
     gameState.incrementCatsPetted();
-    const healed = !this.ikkiHealedOnce && gameState.heal(1);
+    const healed = !this.ikkiHealedOnce && gameState.healHearts(1);
     if (healed) this.ikkiHealedOnce = true;
 
     this.dialogue.start([
@@ -262,10 +262,10 @@ export class Level1Scene extends Phaser.Scene {
     ]);
   }
 
-  private handleEnemyHit(enemyX: number, enemyY: number): void {
+  private handleEnemyHit(enemyX: number, enemyY: number, damageUnits: number): void {
     if (this.player.isInvulnerable || this.dialogue.isOpen || this.transitioning) return;
 
-    applyEnemyContactDamage(this, this.player, enemyX, enemyY, () => {
+    applyEnemyContactDamage(this, this.player, enemyX, enemyY, damageUnits, () => {
       this.transitioning = true;
       this.player.stop();
       this.cameras.main.fadeOut(400, 15, 5, 8);

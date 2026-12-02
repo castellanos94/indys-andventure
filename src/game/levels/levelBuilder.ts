@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import { Player } from "../entities/Player";
-import { gameState } from "../state/GameState";
+import { DAMAGE_SLIME, DAMAGE_TROLL, gameState } from "../state/GameState";
 import { sfx } from "../audio/RetroSfx";
 
 export const TILE_SIZE = 32;
@@ -11,6 +11,7 @@ export interface EnemyConfig {
   patrolAxis: "x" | "y";
   speed: number;
   aggroRadius: number;
+  damage: number;
 }
 
 export interface TileMapBuildResult {
@@ -88,7 +89,8 @@ export function spawnEnemy(
     sprite.setVelocity(0, speed);
   }
 
-  return { kind, sprite, patrolAxis, speed: Math.abs(speed), aggroRadius };
+  const damage = kind === "slime" ? DAMAGE_SLIME : DAMAGE_TROLL;
+  return { kind, sprite, patrolAxis, speed: Math.abs(speed), aggroRadius, damage };
 }
 
 export function updateEnemyBehavior(
@@ -133,13 +135,14 @@ export function applyEnemyContactDamage(
   player: Player,
   enemyX: number,
   enemyY: number,
+  damageUnits: number,
   onZeroHp: () => void
 ): void {
   player.applyDamage(enemyX, enemyY);
   sfx.hurt();
   scene.cameras.main.shake(170, 0.011);
 
-  if (gameState.damage(1) <= 0) {
+  if (gameState.damage(damageUnits) <= 0) {
     onZeroHp();
   }
 }

@@ -126,7 +126,7 @@ export class Level2Scene extends Phaser.Scene {
     for (const e of this.enemies) {
       this.physics.add.collider(e.sprite, walls);
       this.physics.add.overlap(this.player.sprite, e.sprite, () => {
-        this.handleEnemyHit(e.sprite.x, e.sprite.y);
+        this.handleEnemyHit(e.sprite.x, e.sprite.y, e.damage);
       });
     }
 
@@ -203,7 +203,7 @@ export class Level2Scene extends Phaser.Scene {
   private openMeeloAdvice(): void {
     sfx.meow();
     gameState.incrementCatsPetted();
-    const healed = !this.meeloHealed && gameState.heal(2);
+    const healed = !this.meeloHealed && gameState.healHearts(2);
     if (healed) this.meeloHealed = true;
 
     this.dialogue.start([
@@ -211,7 +211,7 @@ export class Level2Scene extends Phaser.Scene {
         speaker: "Meelo",
         portraitKey: "portrait_meelo",
         text: healed
-          ? "*Miau valiente* ¡Toma +2 corazones! Cuidado: los trolls de piedra se ponen rojos y te persiguen si te acercas demasiado."
+          ? "*Miau valiente* ¡Toma +2 corazones! Cuidado: los trolls golpean fuerte (1/2 corazón) y te persiguen si te acercas."
           : "Usa los árboles para romper su camino y cruza con Dash [Shift]. ¡Mahala y Pantalones te esperan arriba a la derecha!",
       },
     ]);
@@ -229,10 +229,10 @@ export class Level2Scene extends Phaser.Scene {
     ]);
   }
 
-  private handleEnemyHit(enemyX: number, enemyY: number): void {
+  private handleEnemyHit(enemyX: number, enemyY: number, damageUnits: number): void {
     if (this.player.isInvulnerable || this.dialogue.isOpen || this.transitioning) return;
 
-    applyEnemyContactDamage(this, this.player, enemyX, enemyY, () => {
+    applyEnemyContactDamage(this, this.player, enemyX, enemyY, damageUnits, () => {
       this.transitioning = true;
       this.player.stop();
       this.cameras.main.fadeOut(400, 15, 5, 8);

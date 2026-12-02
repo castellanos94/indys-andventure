@@ -1,10 +1,16 @@
 import Phaser from "phaser";
-import { GAME_EVENTS, gameState, type GameProgress } from "../state/GameState";
+import {
+  GAME_EVENTS,
+  gameState,
+  HEART_UNITS,
+  MAX_HEARTS,
+  type GameProgress,
+} from "../state/GameState";
 import { sfx } from "../audio/RetroSfx";
 import { TouchControls } from "../ui/TouchControls";
 
 export class HudScene extends Phaser.Scene {
-  private hearts: Phaser.GameObjects.Image[] = [];
+  private hearts: Phaser.GameObjects.Sprite[] = [];
   private levelText!: Phaser.GameObjects.Text;
   private objectiveText!: Phaser.GameObjects.Text;
   private keyIcon!: Phaser.GameObjects.Image;
@@ -28,16 +34,15 @@ export class HudScene extends Phaser.Scene {
     bar.lineStyle(1, 0x2e344f, 1);
     bar.lineBetween(0, 40, w, 40);
 
-    // Hearts (1 heart = 2 HP, or 6 individual hearts for clarity)
-    const heartCount = gameState.snapshot.maxHp;
+    // Fractional Zelda hearts (4 hearts * 6 units = 24 HP)
     this.hearts = [];
-    for (let i = 0; i < heartCount; i++) {
-      const heart = this.add.image(18 + i * 22, 20, "heart_full").setDepth(101);
+    for (let i = 0; i < MAX_HEARTS; i++) {
+      const heart = this.add.sprite(20 + i * 24, 20, "hearts", HEART_UNITS).setDepth(101);
       this.hearts.push(heart);
     }
 
     this.levelText = this.add
-      .text(165, 6, "", {
+      .text(120, 6, "", {
         fontFamily: "Trebuchet MS, sans-serif",
         fontSize: "12px",
         fontStyle: "bold",
@@ -46,7 +51,7 @@ export class HudScene extends Phaser.Scene {
       .setDepth(101);
 
     this.objectiveText = this.add
-      .text(165, 22, "", {
+      .text(120, 22, "", {
         fontFamily: "Trebuchet MS, sans-serif",
         fontSize: "11px",
         color: "#dfe4f2",
@@ -102,7 +107,8 @@ export class HudScene extends Phaser.Scene {
 
   private renderState(state: GameProgress): void {
     this.hearts.forEach((heart, idx) => {
-      heart.setTexture(idx < state.hp ? "heart_full" : "heart_empty");
+      const fillUnits = Phaser.Math.Clamp(state.hp - idx * HEART_UNITS, 0, HEART_UNITS);
+      heart.setFrame(fillUnits);
     });
 
     this.levelText.setText(state.levelTitle);

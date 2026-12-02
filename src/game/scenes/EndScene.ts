@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { gameState } from "../state/GameState";
+import { formatHearts, gameState, MAX_HEARTS } from "../state/GameState";
 import { sfx } from "../audio/RetroSfx";
 
 interface EndSceneData {
@@ -31,7 +31,7 @@ export class EndScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     const summary = won
-      ? `Chei y Mahala protegieron el Corazón del Valle.\n\nCorazones restantes: ${snap.hp}/${snap.maxHp}  ·  Mimos al gato: ${snap.catsPetted}\n(Próximamente: Nivel 3 Catacumbas y Nivel 4 Jefe Final)`
+      ? `Chei y Mahala protegieron el Corazón del Valle.\n\nCorazones restantes: ${formatHearts(snap.hp)}/${MAX_HEARTS}  ·  Mimos al gato: ${snap.catsPetted}\n(Próximamente: Nivel 3 Catacumbas y Nivel 4 Jefe Final)`
       : `Los guardianes detuvieron a Chei.\n\nNivel alcanzado: ${snap.levelTitle}  ·  Mimos al gato: ${snap.catsPetted}`;
 
     this.add

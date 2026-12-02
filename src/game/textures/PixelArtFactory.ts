@@ -539,8 +539,33 @@ export function generatePixelArtAssets(scene: Phaser.Scene): void {
     "............",
     "............",
   ];
-  buildStaticSprite(scene, "heart_full", heartFull, { R: "#e83b4b" }, 2);
-  buildStaticSprite(scene, "heart_empty", heartEmpty, { D: "#4c4f66" }, 2);
+  // Fractional Hearts spritesheet (12x12 @2x = 24x24, frames 0..6 for 0/6..6/6 fill)
+  const heartFrames: string[][] = [];
+  for (let u = 0; u <= 6; u++) {
+    const fillCols = u * 2;
+    const frameRows: string[] = [];
+    for (let y = 0; y < 12; y++) {
+      let row = "";
+      for (let x = 0; x < 12; x++) {
+        if (x < fillCols && heartFull[y][x] === "R") {
+          row += x === 3 && y === 2 ? "H" : "R";
+        } else {
+          row += heartEmpty[y][x];
+        }
+      }
+      frameRows.push(row);
+    }
+    heartFrames.push(frameRows);
+  }
+  buildSpritesheet(
+    scene,
+    "hearts",
+    12,
+    12,
+    heartFrames,
+    { R: "#e83b4b", H: "#ff99ac", D: "#5c607a" },
+    2
+  );
 
   // Doors (closed / open) 16x16 @2x = 32x32
   buildStaticSprite(
