@@ -1,0 +1,227 @@
+import Phaser from "phaser";
+import { Player } from "../entities/Player";
+import {
+  applyEnemyContactDamage,
+  buildGridMap,
+  spawnEnemy,
+  TILE_SIZE,
+  updateEnemyBehavior,
+  type EnemyConfig,
+} from "../levels/levelBuilder";
+import { gameState } from "../state/GameState";
+import { sfx } from "../audio/RetroSfx";
+import { DialogueBox } from "../ui/DialogueBox";
+
+const LEVEL2_MAP = [
+  "########################",
+  "########################",
+  "#......#...............#",
+  "#..##..#....###....##..#",
+  "#..##.......###........#",
+  "#......................#",
+  "#....####........####..#",
+  "#......................#",
+  "#..........##..........#",
+  "#....##....##....##....#",
+  "#......................#",
+  "#..####..........####..#",
+  "#......................#",
+  "#......#........#......#",
+  "#......#........#......#",
+  "########################",
+];
+
+export class Level2Scene extends Phaser.Scene {
+  private player!: Player;
+  private dialogue!: DialogueBox;
+  private enemies: EnemyConfig[] = [];
+  private mahala!: Phaser.GameObjects.Sprite;
+  private catHelper!: Phaser.GameObjects.Sprite;
+  private catPrompt!: Phaser.GameObjects.Text;
+  private interactKey!: Phaser.Input.Keyboard.Key;
+  private spaceKey!: Phaser.Input.Keyboard.Key;
+
+  private catHealed = false;
+  private transitioning = false;
+
+  constructor() {
+    super("Level2Scene");
+  }
+
+  create(): void {
+    this.enemies = [];
+    this.catHealed = false;
+    this.transitioning = false;
+
+    // Persistent HP is preserved automatically in gameState
+    gameState.enterLevel(
+      2,
+      "2. El Bosque Petrificado",
+      "Esquiva a los Trolls de Piedra y reúne la reliquia con Mahala"
+    );
+
+    const { walls, worldWidth, worldHeight } = buildGridMap(
+      this,
+      LEVEL2_MAP,
+      "tile_forest_floor",
+      "tile_forest_tree"
+    );
+
+    // Player starts at bottom-left entrance
+    this.player = new Player(this, 2.5 * TILE_SIZE, 13.5 * TILE_SIZE);
+    this.physics.add.collider(this.player.sprite, walls);
+
+    // Campfire + Mahala at top-right sanctuary
+    const fire = this.add.sprite(20 * TILE_SIZE, 4 * TILE_SIZE, "campfire", 0).setDepth(7);
+    fire.play("fire-burn");
+
+    this.mahala = this.physics.add
+      .sprite(21.5 * TILE_SIZE, 4 * TILE_SIZE, "mahala", 0)
+      .setDepth(9)
+      .setImmovable(true);
+    this.mahala.play("mahala-idle");
+
+    this.add
+      .text(this.mahala.x, this.mahala.y - 24, "Mahala", {
+        fontFamily: "Trebuchet MS, sans-serif",
+        fontSize: "11px",
+        fontStyle: "bold",
+        color: "#4de3c8",
+        backgroundColor: "#101322cc",
+        padding: { x: 4, y: 1 },
+      })
+      .setOrigin(0.5)
+      .setDepth(12);
+
+    // Second Cat Guide checkpoint near center-left
+    this.catHelper = this.add.sprite(4.5 * TILE_SIZE, 10 * TILE_SIZE, "cat_guide", 0).setDepth(9);
+    this.catHelper.play("cat-idle");
+    this.catPrompt = this.add
+      .text(this.catHelper.x, this.catHelper.y - 24, "[E] Consejo", {
+        fontFamily: "Trebuchet MS, sans-serif",
+        fontSize: "11px",
+        fontStyle: "bold",
+        color: "#f5c542",
+        backgroundColor: "#101322cc",
+        padding: { x: 4, y: 2 },
+      })
+      .setOrigin(0.5)
+      .setDepth(12);
+
+    // Stone Trolls (with aggro radius so they chase if Indy gets close!)
+    this.enemies.push(spawnEnemy(this, 10 * TILE_SIZE, 12.5 * TILE_SIZE, "troll", "x", 85, 135));
+    this.enemies.push(spawnEnemy(this, 14 * TILE_SIZE, 7.5 * TILE_SIZE, "troll", "x", -95, 145));
+    this.enemies.push(spawnEnemy(this, 18 * TILE_SIZE, 10.5 * TILE_SIZE, "troll", "y", 90, 140));
+    this.enemies.push(spawnEnemy(this, 12 * TILE_SIZE, 4.5 * TILE_SIZE, "troll", "x", 100, 150));
+
+    for (const e of this.enemies) {
+      this.physics.add.collider(e.sprite, walls);
+      this.physics.add.overlap(this.player.sprite, e.sprite, () => {
+        this.handleEnemyHit(e.sprite.x, e.sprite.y);
+      });
+    }
+
+    // Reach Mahala with the relic
+    this.physics.add.overlap(this.player.sprite, this.mahala, () => {
+      if (this.transitioning || this.dialogue.isOpen) return;
+      this.transitioning = true;
+      this.player.stop();
+      sfx.victory();
+
+      this.dialogue.start(
+        [
+          {
+            speaker: "Mahala",
+            portraitKey: "mahala_portrait",
+            text: "¡Indy! Lo lograste... Trajiste el Corazón del Valle intacto a pesar de los trolls.",
+          },
+          {
+            speaker: "Gato Guía (Placeholder)",
+            portraitKey: "cat_portrait",
+            text: "¡Miau! Aunque los temblores indican que las Catacumbas Rúnicas acaban de abrirse...",
+          },
+          {
+            speaker: "Mahala",
+            portraitKey: "mahala_portrait",
+            text: "Descansa un momento junto al fuego. Pronto continuaremos hacia el Altar del Guardián.",
+          },
+        ],
+        () => {
+          this.cameras.main.fadeOut(450, 10, 12, 22);
+          this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
+            this.scene.stop("HudScene");
+            this.scene.start("EndScene", { won: true });
+          });
+        }
+      );
+    });
+
+    this.cameras.main.setBounds(0, 0, worldWidth, worldHeight);
+    this.cameras.main.startFollow(this.player.sprite, true, 0.14, 0.14);
+    this.cameras.main.fadeIn(350, 10, 12, 22);
+
+    this.dialogue = new DialogueBox(this);
+    const kb = this.input.keyboard!;
+    this.interactKey = kb.addKey(Phaser.Input.Keyboard.KeyCodes.E);
+    this.spaceKey = kb.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
+  }
+
+  update(_time: number, delta: number): void {
+    const blocked = this.dialogue.isOpen || this.transitioning;
+    this.player.update(delta, !blocked);
+    updateEnemyBehavior(this.enemies, this.player.sprite.x, this.player.sprite.y, blocked);
+
+    const distToCat = Phaser.Math.Distance.Between(
+      this.player.sprite.x,
+      this.player.sprite.y,
+      this.catHelper.x,
+      this.catHelper.y
+    );
+    this.catPrompt.setVisible(!this.dialogue.isOpen && distToCat < 72);
+
+    if (this.dialogue.isOpen) {
+      if (
+        Phaser.Input.Keyboard.JustDown(this.interactKey) ||
+        Phaser.Input.Keyboard.JustDown(this.spaceKey)
+      ) {
+        this.dialogue.advance();
+      }
+      return;
+    }
+
+    if (distToCat < 72 && Phaser.Input.Keyboard.JustDown(this.interactKey)) {
+      this.openCatAdvice();
+    }
+  }
+
+  private openCatAdvice(): void {
+    sfx.meow();
+    gameState.incrementCatsPetted();
+    const healed = !this.catHealed && gameState.heal(2);
+    if (healed) this.catHealed = true;
+
+    this.dialogue.start([
+      {
+        speaker: "Gato Guía (Placeholder)",
+        portraitKey: "cat_portrait",
+        text: healed
+          ? "*Miau sanador* ¡+2 corazones! Cuidado: los trolls de piedra te persiguen si te acercas demasiado. ¡Usa los árboles y el Dash [Shift]!"
+          : "Mahala está esperando en el claro arriba a la derecha junto a la fogata. ¡Tú puedes!",
+      },
+    ]);
+  }
+
+  private handleEnemyHit(enemyX: number, enemyY: number): void {
+    if (this.player.isInvulnerable || this.dialogue.isOpen || this.transitioning) return;
+
+    applyEnemyContactDamage(this, this.player, enemyX, enemyY, () => {
+      this.transitioning = true;
+      this.player.stop();
+      this.cameras.main.fadeOut(400, 15, 5, 8);
+      this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
+        this.scene.stop("HudScene");
+        this.scene.start("EndScene", { won: false });
+      });
+    });
+  }
+}

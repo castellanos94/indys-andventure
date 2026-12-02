@@ -1,0 +1,31 @@
+{
+  "name": "indys-andventure",
+  "version": "1.0.0",
+  "description": "Indy's adventure es un juego demo como proyecto final para el curso de Graficacion del 2016 del TecNM - Campus Ciudad Madero (ITCM). \r El juego fue desarrollado con la libreria PixiJS y pose dos niveles.",
+  "main": "src/main.ts",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/castellanos94/indys-andventure.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/castellanos94/indys-andventure/issues"
+  },
+  "homepage": "https://github.com/castellanos94/indys-andventure#readme",
+  "dependencies": {
+    "phaser": "^3.90.0"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0"
+  }
+}
