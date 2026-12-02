@@ -724,24 +724,31 @@ function initControls() {
     };
   });
 
-  var enterKey = keyboard(13);
-  var spaceKey = keyboard(32);
-  var escKey = keyboard(27);
-  var restartKey = keyboard(82);
-  enterKey.press = handlePrimaryAction;
-  spaceKey.press = handlePrimaryAction;
-  escKey.press = function() {
-    if (state === play || state === play2) {
-      showPauseScreen();
-    } else if (state === pausedState) {
-      resumeFromPause();
+  window.addEventListener("keydown", function(event) {
+    if (event.repeat) return;
+    var code = event.keyCode || event.which;
+    var keyName = event.key;
+
+    if (code === 13 || keyName === "Enter") {
+      event.preventDefault();
+      handlePrimaryAction();
+    } else if (code === 32 || keyName === " " || event.code === "Space") {
+      event.preventDefault();
+      handlePrimaryAction();
+    } else if (code === 27 || keyName === "Escape") {
+      event.preventDefault();
+      if (state === play || state === play2) {
+        showPauseScreen();
+      } else if (state === pausedState) {
+        resumeFromPause();
+      }
+    } else if (code === 82 || keyName === "r" || keyName === "R") {
+      if (state !== startState) {
+        event.preventDefault();
+        restartGame();
+      }
     }
-  };
-  restartKey.press = function() {
-    if (state !== startState) {
-      restartGame();
-    }
-  };
+  }, false);
 
   window.addEventListener("blur", function() {
     [keys.left, keys.up, keys.right, keys.down].forEach(function(k) {
