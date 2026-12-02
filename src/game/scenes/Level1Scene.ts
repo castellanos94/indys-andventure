@@ -14,6 +14,7 @@ import {
 import { gameState } from "../state/GameState";
 import { sfx } from "../audio/RetroSfx";
 import { DialogueBox } from "../ui/DialogueBox";
+import { virtualInput } from "../input/VirtualInput";
 
 const LEVEL1_MAP = [
   "########################",
@@ -190,7 +191,8 @@ export class Level1Scene extends Phaser.Scene {
     this.player.update(delta, !blocked);
     updateEnemyBehavior(this.enemies, this.player.sprite.x, this.player.sprite.y, blocked);
 
-    const interactPressed = Phaser.Input.Keyboard.JustDown(this.interactKey);
+    const interactPressed =
+      Phaser.Input.Keyboard.JustDown(this.interactKey) || virtualInput.consumeInteract();
     const spacePressed = Phaser.Input.Keyboard.JustDown(this.spaceKey);
 
     if (this.dialogue.isOpen) {

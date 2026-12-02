@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { sfx } from "../audio/RetroSfx";
+import { virtualInput } from "../input/VirtualInput";
 
 interface MovementKeys {
   up: Phaser.Input.Keyboard.Key;
@@ -103,8 +104,8 @@ export class Player {
       return;
     }
 
-    let vx = 0;
-    let vy = 0;
+    let vx = virtualInput.moveX;
+    let vy = virtualInput.moveY;
     if (this.keys.left.isDown || this.keys.a.isDown) vx -= 1;
     if (this.keys.right.isDown || this.keys.d.isDown) vx += 1;
     if (this.keys.up.isDown || this.keys.w.isDown) vy -= 1;
@@ -126,7 +127,9 @@ export class Player {
       this.stop();
     }
 
-    if (Phaser.Input.Keyboard.JustDown(this.keys.shift) && this.dashCooldown <= 0) {
+    const dashTriggered =
+      Phaser.Input.Keyboard.JustDown(this.keys.shift) || virtualInput.consumeDash();
+    if (dashTriggered && this.dashCooldown <= 0) {
       this.triggerDash();
     }
   }

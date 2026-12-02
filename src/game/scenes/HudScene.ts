@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { GAME_EVENTS, gameState, type GameProgress } from "../state/GameState";
 import { sfx } from "../audio/RetroSfx";
+import { TouchControls } from "../ui/TouchControls";
 
 export class HudScene extends Phaser.Scene {
   private hearts: Phaser.GameObjects.Image[] = [];
@@ -10,6 +11,7 @@ export class HudScene extends Phaser.Scene {
   private relicIcon!: Phaser.GameObjects.Image;
   private muteText!: Phaser.GameObjects.Text;
   private pauseOverlay!: Phaser.GameObjects.Container;
+  private touchControls!: TouchControls;
   private isPaused = false;
 
   constructor() {
@@ -52,8 +54,18 @@ export class HudScene extends Phaser.Scene {
       .setDepth(101);
 
     // Inventory icons (Key + Relic)
-    this.keyIcon = this.add.image(w - 92, 20, "item_key").setScale(0.8).setDepth(101);
-    this.relicIcon = this.add.image(w - 64, 20, "item_relic").setScale(0.8).setDepth(101);
+    this.keyIcon = this.add.image(w - 114, 20, "item_key").setScale(0.8).setDepth(101);
+    this.relicIcon = this.add.image(w - 86, 20, "item_relic").setScale(0.8).setDepth(101);
+
+    const pauseBtn = this.add
+      .text(w - 44, 20, "⏸", { fontSize: "14px" })
+      .setOrigin(1, 0.5)
+      .setDepth(101)
+      .setInteractive({ useHandCursor: true });
+
+    pauseBtn.on("pointerdown", () => {
+      this.togglePause();
+    });
 
     this.muteText = this.add
       .text(w - 14, 20, "🔊", { fontSize: "14px" })
@@ -65,6 +77,7 @@ export class HudScene extends Phaser.Scene {
       gameState.toggleMute();
     });
 
+    this.touchControls = new TouchControls(this);
     this.createPauseOverlay();
 
     this.input.keyboard?.on("keydown-M", () => {
@@ -115,16 +128,22 @@ export class HudScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
-    const sub = this.add
-      .text(cx, cy + 15, "Presiona [P / Esc] para continuar", {
+    const resumeBtn = this.add
+      .text(cx, cy + 20, "▶ Continuar", {
         fontFamily: "Trebuchet MS, sans-serif",
-        fontSize: "14px",
+        fontSize: "16px",
+        fontStyle: "bold",
         color: "#eaeaf2",
       })
-      .setOrigin(0.5);
+      .setOrigin(0.5)
+      .setInteractive({ useHandCursor: true });
+
+    resumeBtn.on("pointerdown", () => {
+      if (this.isPaused) this.togglePause();
+    });
 
     const restartBtn = this.add
-      .text(cx, cy + 56, "↺ Reiniciar aventura", {
+      .text(cx, cy + 62, "↺ Reiniciar aventura", {
         fontFamily: "Trebuchet MS, sans-serif",
         fontSize: "14px",
         color: "#4de3c8",
@@ -135,6 +154,7 @@ export class HudScene extends Phaser.Scene {
     restartBtn.on("pointerdown", () => {
       this.isPaused = false;
       this.pauseOverlay.setVisible(false);
+      this.touchControls.setOverlayHidden(false);
       this.scene.stop("Level1Scene");
       this.scene.stop("Level2Scene");
       sfx.unlock();
@@ -142,7 +162,7 @@ export class HudScene extends Phaser.Scene {
       this.scene.start("Level1Scene");
     });
 
-    this.pauseOverlay.add([dim, title, sub, restartBtn]);
+    this.pauseOverlay.add([dim, title, resumeBtn, restartBtn]);
   }
 
   private togglePause(): void {
@@ -151,14 +171,24 @@ export class HudScene extends Phaser.Scene {
       : this.scene.isActive("Level2Scene")
         ? "Level2Scene"
         : null;
-    if (!activeLevel) return;
+    if (!activeLevel && !this.isPaused) return;
+
+    const targetLevel =
+      activeLevel ??
+      (this.scene.isPaused("Level1Scene")
+        ? "Level1Scene"
+        : this.scene.isPaused("Level2Scene")
+          ? "Level2Scene"
+          : null);
+    if (!targetLevel) return;
 
     this.isPaused = !this.isPaused;
     this.pauseOverlay.setVisible(this.isPaused);
+    this.touchControls.setOverlayHidden(this.isPaused);
     if (this.isPaused) {
-      this.scene.pause(activeLevel);
+      this.scene.pause(targetLevel);
     } else {
-      this.scene.resume(activeLevel);
+      this.scene.resume(targetLevel);
     }
   }
 }

@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { sfx } from "../audio/RetroSfx";
+import { GAME_EVENTS } from "../state/GameState";
 
 export interface DialogueLine {
   speaker: string;
@@ -91,6 +92,7 @@ export class DialogueBox {
     this.onComplete = onComplete;
     this.active = true;
     this.container.setVisible(true);
+    GAME_EVENTS.emit("dialogueState", true);
     this.showCurrentLine();
   }
 
@@ -122,6 +124,7 @@ export class DialogueBox {
   private close(): void {
     this.active = false;
     this.container.setVisible(false);
+    GAME_EVENTS.emit("dialogueState", false);
     const cb = this.onComplete;
     this.onComplete = undefined;
     if (cb) cb();
