@@ -143,3 +143,53 @@ export function applyEnemyContactDamage(
     onZeroHp();
   }
 }
+
+export interface CatNpc {
+  sprite: Phaser.GameObjects.Sprite;
+  prompt: Phaser.GameObjects.Text;
+  onInteract: () => void;
+}
+
+export function spawnCatNpc(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  textureKey: string,
+  animKey: string,
+  label: string,
+  onInteract: () => void
+): CatNpc {
+  const sprite = scene.add.sprite(x, y, textureKey, 0).setDepth(9);
+  sprite.play(animKey);
+
+  const prompt = scene.add
+    .text(x, y - 24, `[E] ${label}`, {
+      fontFamily: "Trebuchet MS, sans-serif",
+      fontSize: "11px",
+      fontStyle: "bold",
+      color: "#f5c542",
+      backgroundColor: "#101322cc",
+      padding: { x: 4, y: 2 },
+    })
+    .setOrigin(0.5)
+    .setDepth(12);
+
+  return { sprite, prompt, onInteract };
+}
+
+export function updateCatNpcs(
+  cats: CatNpc[],
+  playerX: number,
+  playerY: number,
+  dialogueOpen: boolean,
+  interactPressed: boolean
+): void {
+  for (const cat of cats) {
+    const dist = Phaser.Math.Distance.Between(playerX, playerY, cat.sprite.x, cat.sprite.y);
+    const inRange = dist < 72;
+    cat.prompt.setVisible(!dialogueOpen && inRange);
+    if (!dialogueOpen && inRange && interactPressed) {
+      cat.onInteract();
+    }
+  }
+}

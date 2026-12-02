@@ -3,9 +3,12 @@ import { Player } from "../entities/Player";
 import {
   applyEnemyContactDamage,
   buildGridMap,
+  spawnCatNpc,
   spawnEnemy,
   TILE_SIZE,
+  updateCatNpcs,
   updateEnemyBehavior,
+  type CatNpc,
   type EnemyConfig,
 } from "../levels/levelBuilder";
 import { gameState } from "../state/GameState";
@@ -35,13 +38,12 @@ export class Level2Scene extends Phaser.Scene {
   private player!: Player;
   private dialogue!: DialogueBox;
   private enemies: EnemyConfig[] = [];
+  private cats: CatNpc[] = [];
   private mahala!: Phaser.GameObjects.Sprite;
-  private catHelper!: Phaser.GameObjects.Sprite;
-  private catPrompt!: Phaser.GameObjects.Text;
   private interactKey!: Phaser.Input.Keyboard.Key;
   private spaceKey!: Phaser.Input.Keyboard.Key;
 
-  private catHealed = false;
+  private meeloHealed = false;
   private transitioning = false;
 
   constructor() {
@@ -50,7 +52,8 @@ export class Level2Scene extends Phaser.Scene {
 
   create(): void {
     this.enemies = [];
-    this.catHealed = false;
+    this.cats = [];
+    this.meeloHealed = false;
     this.transitioning = false;
 
     // Persistent HP is preserved automatically in gameState
@@ -71,7 +74,7 @@ export class Level2Scene extends Phaser.Scene {
     this.player = new Player(this, 2.5 * TILE_SIZE, 13.5 * TILE_SIZE);
     this.physics.add.collider(this.player.sprite, walls);
 
-    // Campfire + Mahala at top-right sanctuary
+    // Campfire + Mahala + Pantalones at top-right sanctuary
     const fire = this.add.sprite(20 * TILE_SIZE, 4 * TILE_SIZE, "campfire", 0).setDepth(7);
     fire.play("fire-burn");
 
@@ -93,20 +96,25 @@ export class Level2Scene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(12);
 
-    // Second Cat Guide checkpoint near center-left
-    this.catHelper = this.add.sprite(4.5 * TILE_SIZE, 10 * TILE_SIZE, "cat_guide", 0).setDepth(9);
-    this.catHelper.play("cat-idle");
-    this.catPrompt = this.add
-      .text(this.catHelper.x, this.catHelper.y - 24, "[E] Consejo", {
-        fontFamily: "Trebuchet MS, sans-serif",
-        fontSize: "11px",
-        fontStyle: "bold",
-        color: "#f5c542",
-        backgroundColor: "#101322cc",
-        padding: { x: 4, y: 2 },
-      })
-      .setOrigin(0.5)
-      .setDepth(12);
+    // Meelo (Forest scout & healer)
+    this.cats.push(
+      spawnCatNpc(this, 4.5 * TILE_SIZE, 10 * TILE_SIZE, "cat_meelo", "cat-meelo-idle", "Meelo", () =>
+        this.openMeeloAdvice()
+      )
+    );
+
+    // Pantalones (Fluffy guardian at Mahala's camp)
+    this.cats.push(
+      spawnCatNpc(
+        this,
+        20 * TILE_SIZE,
+        5.2 * TILE_SIZE,
+        "cat_pantalones",
+        "cat-pantalones-idle",
+        "Pantalones",
+        () => this.openPantalonesGreeting()
+      )
+    );
 
     // Stone Trolls (with aggro radius so they chase if Indy gets close!)
     this.enemies.push(spawnEnemy(this, 10 * TILE_SIZE, 12.5 * TILE_SIZE, "troll", "x", 85, 135));
@@ -136,14 +144,19 @@ export class Level2Scene extends Phaser.Scene {
             text: "¡Indy! Lo lograste... Trajiste el Corazón del Valle intacto a pesar de los trolls.",
           },
           {
-            speaker: "Gato Guía (Placeholder)",
-            portraitKey: "cat_portrait",
-            text: "¡Miau! Aunque los temblores indican que las Catacumbas Rúnicas acaban de abrirse...",
+            speaker: "Pantalones",
+            portraitKey: "portrait_pantalones",
+            text: "*Miau majestuoso* ¡Yo cuidé la fogata todo el tiempo! Aunque siento más energía antigua bajo tierra...",
+          },
+          {
+            speaker: "Meelo",
+            portraitKey: "portrait_meelo",
+            text: "¡Mi placa no deja de vibrar! Las Catacumbas Rúnicas acaban de abrirse más allá del claro.",
           },
           {
             speaker: "Mahala",
             portraitKey: "mahala_portrait",
-            text: "Descansa un momento junto al fuego. Pronto continuaremos hacia el Altar del Guardián.",
+            text: "Descansa junto al fuego con los gatos. Pronto partiremos hacia el Altar del Guardián.",
           },
         ],
         () => {
@@ -171,42 +184,45 @@ export class Level2Scene extends Phaser.Scene {
     this.player.update(delta, !blocked);
     updateEnemyBehavior(this.enemies, this.player.sprite.x, this.player.sprite.y, blocked);
 
-    const distToCat = Phaser.Math.Distance.Between(
-      this.player.sprite.x,
-      this.player.sprite.y,
-      this.catHelper.x,
-      this.catHelper.y
-    );
-    this.catPrompt.setVisible(!this.dialogue.isOpen && distToCat < 72);
+    const interactPressed = Phaser.Input.Keyboard.JustDown(this.interactKey);
+    const spacePressed = Phaser.Input.Keyboard.JustDown(this.spaceKey);
 
     if (this.dialogue.isOpen) {
-      if (
-        Phaser.Input.Keyboard.JustDown(this.interactKey) ||
-        Phaser.Input.Keyboard.JustDown(this.spaceKey)
-      ) {
+      if (interactPressed || spacePressed) {
         this.dialogue.advance();
       }
+      updateCatNpcs(this.cats, this.player.sprite.x, this.player.sprite.y, true, false);
       return;
     }
 
-    if (distToCat < 72 && Phaser.Input.Keyboard.JustDown(this.interactKey)) {
-      this.openCatAdvice();
-    }
+    updateCatNpcs(this.cats, this.player.sprite.x, this.player.sprite.y, false, interactPressed);
   }
 
-  private openCatAdvice(): void {
+  private openMeeloAdvice(): void {
     sfx.meow();
     gameState.incrementCatsPetted();
-    const healed = !this.catHealed && gameState.heal(2);
-    if (healed) this.catHealed = true;
+    const healed = !this.meeloHealed && gameState.heal(2);
+    if (healed) this.meeloHealed = true;
 
     this.dialogue.start([
       {
-        speaker: "Gato Guía (Placeholder)",
-        portraitKey: "cat_portrait",
+        speaker: "Meelo",
+        portraitKey: "portrait_meelo",
         text: healed
-          ? "*Miau sanador* ¡+2 corazones! Cuidado: los trolls de piedra te persiguen si te acercas demasiado. ¡Usa los árboles y el Dash [Shift]!"
-          : "Mahala está esperando en el claro arriba a la derecha junto a la fogata. ¡Tú puedes!",
+          ? "*Miau valiente* ¡Toma +2 corazones! Cuidado: los trolls de piedra se ponen rojos y te persiguen si te acercas demasiado."
+          : "Usa los árboles para romper su camino y cruza con Dash [Shift]. ¡Mahala y Pantalones te esperan arriba a la derecha!",
+      },
+    ]);
+  }
+
+  private openPantalonesGreeting(): void {
+    sfx.meow();
+    gameState.incrementCatsPetted();
+    this.dialogue.start([
+      {
+        speaker: "Pantalones",
+        portraitKey: "portrait_pantalones",
+        text: "¡Miau! Ya casi llegas, acércate a Mahala junto a la fogata para entregar la reliquia.",
       },
     ]);
   }

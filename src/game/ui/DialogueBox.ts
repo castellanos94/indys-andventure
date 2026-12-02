@@ -46,7 +46,7 @@ export class DialogueBox {
     portraitFrame.strokeRoundedRect(14, 16, 72, 72, 6);
     this.container.add(portraitFrame);
 
-    this.portrait = scene.add.image(50, 52, "cat_portrait").setDisplaySize(54, 54);
+    this.portrait = scene.add.image(50, 52, "portrait_ikki").setDisplaySize(64, 64);
     this.container.add(this.portrait);
 
     this.speakerText = scene.add.text(102, 14, "", {
@@ -109,7 +109,7 @@ export class DialogueBox {
     this.speakerText.setText(line.speaker);
     this.bodyText.setText(line.text);
     if (line.portraitKey && this.scene.textures.exists(line.portraitKey)) {
-      this.portrait.setTexture(line.portraitKey).setVisible(true);
+      this.portrait.setTexture(line.portraitKey).setDisplaySize(64, 64).setVisible(true);
     } else {
       this.portrait.setVisible(false);
     }

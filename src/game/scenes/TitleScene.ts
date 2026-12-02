@@ -13,14 +13,23 @@ export class TitleScene extends Phaser.Scene {
 
     this.cameras.main.setBackgroundColor("#101322");
 
-    // Decorative characters preview
-    const indy = this.add.sprite(cx - 56, cy - 88, "indy", 0).setScale(2);
+    // Decorative characters preview: Indy, all 4 real cats, and Mahala
+    const indy = this.add.sprite(cx - 120, cy - 88, "indy", 0).setScale(1.8);
     indy.play("indy-walk");
 
-    const cat = this.add.sprite(cx, cy - 84, "cat_guide", 0).setScale(1.75);
-    cat.play("cat-idle");
+    const ikki = this.add.sprite(cx - 64, cy - 84, "cat_ikki", 0).setScale(1.5);
+    ikki.play("cat-ikki-idle");
 
-    const mahala = this.add.sprite(cx + 56, cy - 88, "mahala", 0).setScale(2);
+    const jinora = this.add.sprite(cx - 22, cy - 84, "cat_jinora", 0).setScale(1.5);
+    jinora.play("cat-jinora-idle");
+
+    const meelo = this.add.sprite(cx + 22, cy - 84, "cat_meelo", 0).setScale(1.5);
+    meelo.play("cat-meelo-idle");
+
+    const pantalones = this.add.sprite(cx + 64, cy - 84, "cat_pantalones", 0).setScale(1.5);
+    pantalones.play("cat-pantalones-idle");
+
+    const mahala = this.add.sprite(cx + 120, cy - 88, "mahala", 0).setScale(1.8);
     mahala.play("mahala-idle");
 
     this.add
@@ -44,7 +53,7 @@ export class TitleScene extends Phaser.Scene {
       .text(
         cx,
         cy + 58,
-        "Recupera la reliquia sellada junto a tu Gato Guía\ny llévala a salvo con Mahala al otro lado del bosque.",
+        "Recupera la reliquia sellada con ayuda de Ikki, Jinora,\nMeelo y Pantalones, y llévala a salvo con Mahala.",
         {
           fontFamily: "Trebuchet MS, sans-serif",
           fontSize: "14px",

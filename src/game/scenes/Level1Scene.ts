@@ -3,9 +3,12 @@ import { Player } from "../entities/Player";
 import {
   applyEnemyContactDamage,
   buildGridMap,
+  spawnCatNpc,
   spawnEnemy,
   TILE_SIZE,
+  updateCatNpcs,
   updateEnemyBehavior,
+  type CatNpc,
   type EnemyConfig,
 } from "../levels/levelBuilder";
 import { gameState } from "../state/GameState";
@@ -35,14 +38,13 @@ export class Level1Scene extends Phaser.Scene {
   private player!: Player;
   private dialogue!: DialogueBox;
   private enemies: EnemyConfig[] = [];
-  private catGuide!: Phaser.GameObjects.Sprite;
-  private catPrompt!: Phaser.GameObjects.Text;
+  private cats: CatNpc[] = [];
   private door!: Phaser.Physics.Arcade.Sprite;
   private interactKey!: Phaser.Input.Keyboard.Key;
   private spaceKey!: Phaser.Input.Keyboard.Key;
 
-  private catGreeted = false;
-  private catHealedOnce = false;
+  private ikkiGreeted = false;
+  private ikkiHealedOnce = false;
   private doorUnlocked = false;
   private transitioning = false;
 
@@ -52,15 +54,16 @@ export class Level1Scene extends Phaser.Scene {
 
   create(): void {
     this.enemies = [];
-    this.catGreeted = false;
-    this.catHealedOnce = false;
+    this.cats = [];
+    this.ikkiGreeted = false;
+    this.ikkiHealedOnce = false;
     this.doorUnlocked = false;
     this.transitioning = false;
 
     gameState.enterLevel(
       1,
       "1. La Cámara del Tesoro",
-      "Habla con tu Gato Guía [E] y busca la llave"
+      "Habla con Ikki [E] y busca la llave dorada"
     );
 
     const { walls, worldWidth, worldHeight } = buildGridMap(
@@ -74,20 +77,19 @@ export class Level1Scene extends Phaser.Scene {
     this.player = new Player(this, 2.5 * TILE_SIZE, 13.5 * TILE_SIZE);
     this.physics.add.collider(this.player.sprite, walls);
 
-    // Cat Guide NPC (tutorial advisor)
-    this.catGuide = this.add.sprite(4.5 * TILE_SIZE, 13.5 * TILE_SIZE, "cat_guide", 0).setDepth(9);
-    this.catGuide.play("cat-idle");
-    this.catPrompt = this.add
-      .text(this.catGuide.x, this.catGuide.y - 24, "[E] Miau!", {
-        fontFamily: "Trebuchet MS, sans-serif",
-        fontSize: "11px",
-        fontStyle: "bold",
-        color: "#f5c542",
-        backgroundColor: "#101322cc",
-        padding: { x: 4, y: 2 },
-      })
-      .setOrigin(0.5)
-      .setDepth(12);
+    // Ikki (Tutorial guide near entrance)
+    this.cats.push(
+      spawnCatNpc(this, 4.5 * TILE_SIZE, 13.5 * TILE_SIZE, "cat_ikki", "cat-ikki-idle", "Ikki", () =>
+        this.openIkkiTutorial(false)
+      )
+    );
+
+    // Jinora (Scout waiting in upper-center chamber)
+    this.cats.push(
+      spawnCatNpc(this, 10 * TILE_SIZE, 3.5 * TILE_SIZE, "cat_jinora", "cat-jinora-idle", "Jinora", () =>
+        this.openJinoraAdvice()
+      )
+    );
 
     // Key item
     const keyItem = this.physics.add
@@ -177,9 +179,9 @@ export class Level1Scene extends Phaser.Scene {
     this.interactKey = kb.addKey(Phaser.Input.Keyboard.KeyCodes.E);
     this.spaceKey = kb.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
 
-    // Opening tutorial prompt
+    // Opening tutorial prompt from Ikki
     this.time.delayedCall(350, () => {
-      this.openCatTutorial(true);
+      this.openIkkiTutorial(true);
     });
   }
 
@@ -188,64 +190,72 @@ export class Level1Scene extends Phaser.Scene {
     this.player.update(delta, !blocked);
     updateEnemyBehavior(this.enemies, this.player.sprite.x, this.player.sprite.y, blocked);
 
-    const distToCat = Phaser.Math.Distance.Between(
-      this.player.sprite.x,
-      this.player.sprite.y,
-      this.catGuide.x,
-      this.catGuide.y
-    );
-    this.catPrompt.setVisible(!this.dialogue.isOpen && distToCat < 72);
+    const interactPressed = Phaser.Input.Keyboard.JustDown(this.interactKey);
+    const spacePressed = Phaser.Input.Keyboard.JustDown(this.spaceKey);
 
     if (this.dialogue.isOpen) {
-      if (
-        Phaser.Input.Keyboard.JustDown(this.interactKey) ||
-        Phaser.Input.Keyboard.JustDown(this.spaceKey)
-      ) {
+      if (interactPressed || spacePressed) {
         this.dialogue.advance();
       }
+      updateCatNpcs(this.cats, this.player.sprite.x, this.player.sprite.y, true, false);
       return;
     }
 
-    if (distToCat < 72 && Phaser.Input.Keyboard.JustDown(this.interactKey)) {
-      this.openCatTutorial(false);
-    }
+    updateCatNpcs(this.cats, this.player.sprite.x, this.player.sprite.y, false, interactPressed);
   }
 
-  private openCatTutorial(isIntro: boolean): void {
+  private openIkkiTutorial(isIntro: boolean): void {
     sfx.meow();
-    if (isIntro && !this.catGreeted) {
-      this.catGreeted = true;
+    if (isIntro && !this.ikkiGreeted) {
+      this.ikkiGreeted = true;
       this.dialogue.start([
         {
-          speaker: "Gato Guía (Placeholder)",
-          portraitKey: "cat_portrait",
-          text: "¡Miau, Indy! Mahala nos espera afuera, pero el sello de esta cámara acaba de activarse.",
+          speaker: "Ikki",
+          portraitKey: "portrait_ikki",
+          text: "¡Miau, Indy! Mahala y Pantalones esperan afuera, pero el sello de esta cámara acaba de activarse.",
         },
         {
-          speaker: "Gato Guía (Placeholder)",
-          portraitKey: "cat_portrait",
+          speaker: "Ikki",
+          portraitKey: "portrait_ikki",
           text: "Muévete con [WASD] o [Flechas] y usa [Shift] para hacer un Dash rápido y esquivar a los slimes.",
         },
         {
-          speaker: "Gato Guía (Placeholder)",
-          portraitKey: "cat_portrait",
-          text: "Busca la llave dorada, toma el Corazón del Valle y sal por la puerta de arriba. ¡Si vuelves a acariciarme [E] te daré suerte!",
+          speaker: "Ikki",
+          portraitKey: "portrait_ikki",
+          text: "Busca la llave dorada, toma el Corazón del Valle y sal por la puerta de arriba. ¡Si me acaricias [E] te daré suerte!",
         },
       ]);
       return;
     }
 
     gameState.incrementCatsPetted();
-    const healed = !this.catHealedOnce && gameState.heal(1);
-    if (healed) this.catHealedOnce = true;
+    const healed = !this.ikkiHealedOnce && gameState.heal(1);
+    if (healed) this.ikkiHealedOnce = true;
 
     this.dialogue.start([
       {
-        speaker: "Gato Guía (Placeholder)",
-        portraitKey: "cat_portrait",
+        speaker: "Ikki",
+        portraitKey: "portrait_ikki",
         text: healed
-          ? "*Ronroneo místico* Recuperaste 1 corazón. ¡Recuerda usar [Shift] para atravesar zonas apretadas!"
-          : "¡Prrrr! Siento la energía de la reliquia arriba a la derecha. ¡Ve por la llave primero!",
+          ? "*Ronroneo tricolor* ¡Recuperaste 1 corazón! Jinora se adelantó hacia la sala superior para vigilar la salida."
+          : "¡Prrrr! Recuerda usar [Shift] para cruzar rápido cuando los slimes se acerquen.",
+      },
+    ]);
+  }
+
+  private openJinoraAdvice(): void {
+    sfx.meow();
+    gameState.incrementCatsPetted();
+    this.dialogue.start([
+      {
+        speaker: "Jinora",
+        portraitKey: "portrait_jinora",
+        text: "¡Miau! Estuve observando desde las sombras: la puerta de la izquierda solo abre cuando ya tienes la llave y el Corazón del Valle.",
+      },
+      {
+        speaker: "Jinora",
+        portraitKey: "portrait_jinora",
+        text: "En el bosque de afuera Meelo vio trolls de piedra despertando. ¡No desperdicies corazones aquí!",
       },
     ]);
   }

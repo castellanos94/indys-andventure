@@ -169,55 +169,195 @@ export function generatePixelArtAssets(scene: Phaser.Scene): void {
   ];
   buildSpritesheet(scene, "mahala", 16, 16, [mahalaFrame0, mahalaFrame1], mahalaPalette, 2);
 
-  // Cat Advisor placeholder (16x16 @2x = 32x32) — easy to swap with real cat pixel art later
-  const catPalette: Palette = {
-    O: "#f29d38", // orange fur
-    D: "#c7741e", // stripes
-    W: "#fff3de", // belly/muzzle
-    E: "#1e241c", // eyes
-    P: "#f28599", // nose/ears
-    C: "#5cd6a5", // collar
+  // Custom animated sprites for each real cat (16x16 @2x = 32x32)
+  // 1. Ikki: torbie tabby with ginger patch, white chest & white paws
+  const ikkiPalette: Palette = {
+    B: "#6e5642", // brown tabby
+    D: "#2c241e", // dark stripes
+    O: "#e38c42", // orange-ginger cheek & forehead streak
+    W: "#f7f7fa", // white chest & socks
+    G: "#85b57e", // green eyes
+    P: "#e67c90", // pink nose/ears
   };
-  const catFrame0 = [
+  const ikki0 = [
     "................",
-    "...OO......OO...",
-    "..OPPO....OPPO..",
-    "..OOOOOOOOOOOO..",
-    "..OODDOOOODDOO..",
-    "..OOEOOOOOEOOO..",
-    "..OOOWWPPWWOOO..",
-    "...OOOOOOOOOO...",
-    "....CCCCCCCC....",
-    "...OOOWWWWOOO...",
-    "..OOOOWWWWOOOO..",
-    "..OOOOOOOOOOOOO.",
-    "...OO..OO..OO.O.",
-    "...WW..WW..WW.O.",
+    "...BB......BB...",
+    "..BPBO....OBPB..",
+    "..BBBOOOBBBBBB..",
+    "..BBDOODDBBDBB..",
+    "..OOGBBOOBBGDB..",
+    "..OOOOWPPWBBBB..",
+    "...BBBBWWBBBB...",
+    "....WWWWWWWW....",
+    "...BBWWWWWWBB...",
+    "..BBBBWWWWBBBB..",
+    "..BBBBWWWWBBBBB.",
+    "...BB..BB..BB.B.",
+    "...WW..WW..WW.D.",
     "................",
     "................",
   ];
-  const catFrame1 = [
+  const ikki1 = [
     "................",
-    "...OO......OO...",
-    "..OPPO....OPPO..",
-    "..OOOOOOOOOOOO..",
-    "..OODDOOOODDOO..",
-    "..OOEEOOOOEEOO..",
-    "..OOOWWPPWWOOO..",
-    "...OOOOOOOOOO...",
-    "....CCCCCCCC....",
-    "...OOOWWWWOOO...",
-    "..OOOOWWWWOOOO..",
-    "..OOOOOOOOOOOO..",
-    "...OO..OO..OO.OO",
+    "...BB......BB...",
+    "..BPBO....OBPB..",
+    "..BBBOOOBBBBBB..",
+    "..BBDOODDBBDBB..",
+    "..OOBBBOOBBBDB..",
+    "..OOOOWPPWBBBB..",
+    "...BBBBWWBBBB...",
+    "....WWWWWWWW....",
+    "...BBWWWWWWBB...",
+    "..BBBBWWWWBBBB..",
+    "..BBBBWWWWBBBB..",
+    "...BB..BB..BB.BD",
     "...WW..WW..WW...",
     "................",
     "................",
   ];
-  buildSpritesheet(scene, "cat_guide", 16, 16, [catFrame0, catFrame1], catPalette, 2);
+  buildSpritesheet(scene, "cat_ikki", 16, 16, [ikki0, ikki1], ikkiPalette, 2);
 
-  // Cat Portrait (larger scale @4x for DialogueBox)
-  buildStaticSprite(scene, "cat_portrait", catFrame0, catPalette, 3);
+  // 2. Jinora: calico with black, warm orange-ginger & bright white chest/paws
+  const jinoraPalette: Palette = {
+    K: "#22252e", // black patches
+    O: "#e38c42", // ginger patches
+    W: "#f7f7fa", // white chest/muzzle
+    G: "#73b875", // green eyes
+    P: "#e67c90", // pink nose/ears
+  };
+  const jinora0 = [
+    "................",
+    "...KK......KK...",
+    "..KPPK....KPPK..",
+    "..KKOOKKKKKKKK..",
+    "..OOOOKKKKKKKO..",
+    "..OOGOOOOOGKOO..",
+    "..OOOWWPPWWKKO..",
+    "...WWWWWWWWWW...",
+    "....WWWWWWWW....",
+    "...WWWWWWWWWW...",
+    "..OWWWWWWWWWKK..",
+    "..KKWWWWWWWWKKO.",
+    "...WW..WW..WW.K.",
+    "...WW..WW..WW.O.",
+    "................",
+    "................",
+  ];
+  const jinora1 = [
+    "................",
+    "...KK......KK...",
+    "..KPPK....KPPK..",
+    "..KKOOKKKKKKKK..",
+    "..OOOOKKKKKKKO..",
+    "..OOKOOOOOKKOO..",
+    "..OOOWWPPWWKKO..",
+    "...WWWWWWWWWW...",
+    "....WWWWWWWW....",
+    "...WWWWWWWWWW...",
+    "..OWWWWWWWWWKK..",
+    "..KKWWWWWWWWKK..",
+    "...WW..WW..WW.KO",
+    "...WW..WW..WW...",
+    "................",
+    "................",
+  ];
+  buildSpritesheet(scene, "cat_jinora", 16, 16, [jinora0, jinora1], jinoraPalette, 2);
+
+  // 3. Meelo: brown-grey mackerel tabby with black-white collar & blue bone tag
+  const meeloPalette: Palette = {
+    M: "#7f7868", // mackerel tabby fur
+    D: "#2c2822", // dark tabby stripes
+    W: "#ede5d8", // muzzle/chin
+    G: "#b0ca5c", // green-yellow eyes
+    P: "#a85c52", // nose/ears
+    C: "#232733", // collar
+    T: "#3c8ce0", // blue bone tag
+  };
+  const meelo0 = [
+    "................",
+    "...MM......MM...",
+    "..MPPM....MPPM..",
+    "..MMMMMMMMMMMM..",
+    "..MDMDMMMMDMDM..",
+    "..MMGMMMMMMGMM..",
+    "..MMMWWPPWWMMM..",
+    "...MMMMMMMMMM...",
+    "....CCCCCCCC....",
+    "...MMMTTTTMMM...",
+    "..MMMMMTTMMMMM..",
+    "..MMDMMMMMMDMMM.",
+    "...MM..MM..MM.D.",
+    "...DD..DD..DD.M.",
+    "................",
+    "................",
+  ];
+  const meelo1 = [
+    "................",
+    "...MM......MM...",
+    "..MPPM....MPPM..",
+    "..MMMMMMMMMMMM..",
+    "..MDMDMMMMDMDM..",
+    "..MMDMMMMMMDMM..",
+    "..MMMWWPPWWMMM..",
+    "...MMMMMMMMMM...",
+    "....CCCCCCCC....",
+    "...MMMTTTTMMM...",
+    "..MMMMMTTMMMMM..",
+    "..MMDMMMMMMDMM..",
+    "...MM..MM..MM.MD",
+    "...DD..DD..DD...",
+    "................",
+    "................",
+  ];
+  buildSpritesheet(scene, "cat_meelo", 16, 16, [meelo0, meelo1], meeloPalette, 2);
+
+  // 4. Pantalones: fluffy long-haired white bicolor with brown tabby cap & dark fluffy tail
+  const pantalonesPalette: Palette = {
+    W: "#fafaf8", // fluffy white coat
+    S: "#d7dbe3", // fluff shadow
+    B: "#73533b", // brown tabby cap/ears
+    D: "#2d221b", // dark tabby stripes / fluffy tail
+    G: "#73a86b", // green eyes
+    P: "#f08a9d", // pink nose/ears
+  };
+  const pantalones0 = [
+    "................",
+    "...BB......BB...",
+    "..BPPB....BPPB..",
+    "..BBBBWWBBBBBB..",
+    "..BBDWWWWWDBBB..",
+    "..BBGWWWWWGBBB..",
+    "..BBWWWWPWWBBB..",
+    "...WWWWWWWWWW...",
+    "..SWWWWWWWWWWS..",
+    "..WWWWWWWWWWWW..",
+    ".SWWWWWWWWWWWWS.",
+    ".WWWWWWWWWWWWWDD",
+    "...WW..WW..WW.DD",
+    "...WW..WW..WW...",
+    "................",
+    "................",
+  ];
+  const pantalones1 = [
+    "................",
+    "...BB......BB...",
+    "..BPPB....BPPB..",
+    "..BBBBWWBBBBBB..",
+    "..BBDWWWWWDBBB..",
+    "..BBDWWWWWDBBB..",
+    "..BBWWWWPWWBBB..",
+    "...WWWWWWWWWW...",
+    "..SWWWWWWWWWWS..",
+    "..WWWWWWWWWWWW..",
+    ".SWWWWWWWWWWWWS.",
+    ".WWWWWWWWWWWWW..",
+    "...WW..WW..WW.DD",
+    "...WW..WW..WW.DD",
+    "................",
+    "................",
+  ];
+  buildSpritesheet(scene, "cat_pantalones", 16, 16, [pantalones0, pantalones1], pantalonesPalette, 2);
+
   buildStaticSprite(scene, "mahala_portrait", mahalaFrame0, mahalaPalette, 3);
 
   // Slime enemy (16x16 @2x = 32x32)
@@ -604,7 +744,10 @@ export function registerAnimations(scene: Phaser.Scene): void {
   const anims: Array<{ key: string; texture: string; frameRate: number }> = [
     { key: "indy-walk", texture: "indy", frameRate: 8 },
     { key: "mahala-idle", texture: "mahala", frameRate: 3 },
-    { key: "cat-idle", texture: "cat_guide", frameRate: 4 },
+    { key: "cat-ikki-idle", texture: "cat_ikki", frameRate: 4 },
+    { key: "cat-jinora-idle", texture: "cat_jinora", frameRate: 4 },
+    { key: "cat-meelo-idle", texture: "cat_meelo", frameRate: 4 },
+    { key: "cat-pantalones-idle", texture: "cat_pantalones", frameRate: 4 },
     { key: "slime-hop", texture: "slime", frameRate: 5 },
     { key: "troll-walk", texture: "troll", frameRate: 5 },
     { key: "fire-burn", texture: "campfire", frameRate: 6 },
