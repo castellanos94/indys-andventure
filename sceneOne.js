@@ -1,514 +1,662 @@
-
-//Aliases
+// Aliases
 var Container = PIXI.Container,
     autoDetectRenderer = PIXI.autoDetectRenderer,
     loader = PIXI.loader,
     resources = PIXI.loader.resources,
-    TextureCache = PIXI.utils.TextureCache,
-    Texture = PIXI.Texture,
     Sprite = PIXI.Sprite,
     Text = PIXI.Text,
     Graphics = PIXI.Graphics;
 
-//Create a Pixi stage and renderer and add the 
-//renderer.view to the DOM
+// Create a Pixi stage and renderer and mount it in #game-container
+// Use CanvasRenderer on file:// so local PNG sprites are not blocked by WebGL CORS rules
+var isFileProtocol = window.location.protocol === "file:";
 var stage = new Container(),
-    renderer = autoDetectRenderer(512, 512);
-   
- var b=new Bump(PIXI);
- var c = new Charm(PIXI);
-document.body.appendChild(renderer.view);
-/*
- Working with sound files
-=================================
-*/
+    renderer = isFileProtocol
+      ? new PIXI.CanvasRenderer(512, 512)
+      : autoDetectRenderer(512, 512);
 
-//Load the sounds
-sounds.load([
-  "sounds/overworld_L.ogg"
-]);
+var b = new Bump(PIXI);
+var c = new Charm(PIXI);
 
-///
-loader
-  .add("images/indyAdventure.json")
-  .load(setup);
-//Define variables that might be used in more 
-//than one function
-var state, explorer, treasure, blobs, dungeon,trolls,explorerShe,
-    door, healthBar, message,  id, hasTreasure = false;
-var gameScene, gameOverScene, gameSceneTwo;
+var containerEl = document.getElementById("game-container") || document.body;
+containerEl.appendChild(renderer.view);
+
+// Inline frame definitions used as fallback when opened directly via file://
+var FALLBACK_ATLASES = {
+  level1: {
+    image: "images/indyAdventure.png",
+    frames: {
+      "blob.png": { x: 28, y: 0, w: 32, h: 24 },
+      "door.png": { x: 60, y: 0, w: 32, h: 32 },
+      "dungeon.png": { x: 0, y: 52, w: 512, h: 512 },
+      "explorerFin.png": { x: 92, y: 0, w: 36, h: 52 },
+      "treasure.png": { x: 0, y: 0, w: 28, h: 24 }
+    }
+  },
+  level2: {
+    image: "images/sceneTwo.png",
+    frames: {
+      "explorerFin.png": { x: 62, y: 0, w: 36, h: 52 },
+      "explorerShe.png": { x: 28, y: 0, w: 34, h: 52 },
+      "sceneTwo.png": { x: 0, y: 90, w: 512, h: 512 },
+      "treasure.png": { x: 0, y: 0, w: 28, h: 24 },
+      "troll_1.png": { x: 98, y: 0, w: 72, h: 90 }
+    }
+  }
+};
+
+var atlasCache = {
+  level1: null,
+  level2: null
+};
+
+if (isFileProtocol) {
+  loadAtlasesFromImages(function() {
+    setup();
+  });
+} else {
+  // Load sounds and both texture atlases via XHR when served over HTTP
+  sounds.load([
+    "sounds/overworld_L.ogg"
+  ]);
+  sounds.whenLoaded = setupSound;
+
+  loader
+    .add("images/indyAdventure.json")
+    .add("images/sceneTwo.json")
+    .load(function() {
+      atlasCache.level1 = resources["images/indyAdventure.json"].textures;
+      atlasCache.level2 = resources["images/sceneTwo.json"].textures;
+      setup();
+    });
+}
+
+function loadSingleAtlasFromImage(spec, callback) {
+  var img = new Image();
+  img.onload = function() {
+    var baseTexture = new PIXI.BaseTexture(img);
+    var textures = {};
+    Object.keys(spec.frames).forEach(function(key) {
+      var f = spec.frames[key];
+      textures[key] = new PIXI.Texture(
+        baseTexture,
+        new PIXI.Rectangle(f.x, f.y, f.w, f.h)
+      );
+    });
+    callback(textures);
+  };
+  img.src = spec.image;
+}
+
+function loadAtlasesFromImages(callback) {
+  loadSingleAtlasFromImage(FALLBACK_ATLASES.level1, function(tex1) {
+    atlasCache.level1 = tex1;
+    loadSingleAtlasFromImage(FALLBACK_ATLASES.level2, function(tex2) {
+      atlasCache.level2 = tex2;
+      callback();
+    });
+  });
+}
+
+// Shared game state
+var state,
+    explorer,
+    treasure,
+    blobs = [],
+    trolls = [],
+    explorerShe,
+    dungeon,
+    door,
+    healthBar,
+    hudLevelText,
+    hudHintText,
+    gameScene,
+    overlayScene,
+    overlayTitle,
+    overlaySubtitle,
+    overlayButton,
+    overlayButtonText,
+    overlaySecondaryButton,
+    pausedReturnState = null,
+    id,
+    hasTreasure = false,
+    invulnerableTimer = 0,
+    transitionTimer = 0,
+    currentLevel = 1,
+    loopStarted = false,
+    lastFrameTime = 0,
+    frameAccumulator = 0;
+
+// Audio state (lower default volume so music and SFX are comfortable)
+var masterVolume = 0.25,
+    musicBaseVolume = 0.6,
+    music = null,
+    musicPausedByUser = false;
+
+// Movement keys state
+var keys = {
+  left: null,
+  up: null,
+  right: null,
+  down: null
+};
+
 function setup() {
-
-  //Make the game scene and add it to the stage
   gameScene = new Container();
   stage.addChild(gameScene);
-  sounds.whenLoaded=setupSound;
-  //Make the sprites and add them to the `gameScene`
-  //Create an alias for the texture atlas frame ids
-  id = resources["images/indyAdventure.json"].textures;
 
-  //Dungeon
+  createOverlay();
+  initControls();
+  initAudioControls();
+
+  // Initialize audio: HTMLAudio on file:// (avoids XHR CORS), WebAudio buffer on HTTP
+  if (isFileProtocol) {
+    setupHtmlAudioMusic();
+  } else {
+    var loadedMusic = sounds["sounds/overworld_L.ogg"];
+    if (!music && loadedMusic && loadedMusic.buffer) {
+      setupSound();
+    }
+  }
+
+  // Build level 1 in background and show start screen
+  buildLevel1();
+  showStartScreen();
+
+  if (!loopStarted) {
+    loopStarted = true;
+    gameLoop();
+  }
+}
+
+function gameLoop(timestamp) {
+  requestAnimationFrame(gameLoop);
+
+  if (!lastFrameTime) {
+    lastFrameTime = timestamp || performance.now();
+  }
+  var now = timestamp || performance.now();
+  var elapsed = Math.min(now - lastFrameTime, 100);
+  lastFrameTime = now;
+  frameAccumulator += elapsed;
+
+  var stepMs = 1000 / 60;
+  while (frameAccumulator >= stepMs) {
+    if (state) {
+      state();
+    }
+    c.update();
+    frameAccumulator -= stepMs;
+  }
+
+  renderer.render(stage);
+}
+
+function clearGameScene() {
+  while (gameScene.children.length > 0) {
+    gameScene.removeChildAt(0);
+  }
+  blobs = [];
+  trolls = [];
+  invulnerableTimer = 0;
+}
+
+function createHealthBar() {
+  healthBar = new Container();
+  healthBar.position.set(stage.width - 148, 10);
+  gameScene.addChild(healthBar);
+
+  var innerBar = new Graphics();
+  innerBar.beginFill(0x000000, 0.75);
+  innerBar.drawRect(0, 0, 128, 10);
+  innerBar.endFill();
+  healthBar.addChild(innerBar);
+
+  var outerBar = new Graphics();
+  outerBar.beginFill(0xFF2000);
+  outerBar.drawRect(0, 0, 128, 10);
+  outerBar.endFill();
+  healthBar.addChild(outerBar);
+
+  healthBar.outer = outerBar;
+}
+
+function createHud(levelNumber, hintMessage) {
+  var hudBg = new Graphics();
+  hudBg.beginFill(0x000000, 0.55);
+  hudBg.drawRect(0, 0, 512, 24);
+  hudBg.endFill();
+  gameScene.addChild(hudBg);
+
+  hudLevelText = new Text("Level " + levelNumber + " / 2", {
+    fontFamily: "Trebuchet MS, Arial, sans-serif",
+    fontSize: 13,
+    fontWeight: "bold",
+    fill: "#f5d76e"
+  });
+  hudLevelText.position.set(12, 4);
+  gameScene.addChild(hudLevelText);
+
+  hudHintText = new Text(hintMessage, {
+    fontFamily: "Trebuchet MS, Arial, sans-serif",
+    fontSize: 12,
+    fill: "#ffffff"
+  });
+  hudHintText.position.set(105, 5);
+  gameScene.addChild(hudHintText);
+
+  createHealthBar();
+  healthBar.position.set(stage.width - 144, 7);
+}
+
+function buildLevel1() {
+  clearGameScene();
+  currentLevel = 1;
+  hasTreasure = false;
+
+  id = atlasCache.level1;
+
   dungeon = new Sprite(id["dungeon.png"]);
   gameScene.addChild(dungeon);
 
-  //Door
-  door = new Sprite(id["door.png"]); 
-  door.position.set(32, 0);
+  door = new Sprite(id["door.png"]);
+  door.position.set(32, 24);
   gameScene.addChild(door);
 
-  //Explorer
   explorer = new Sprite(id["explorerFin.png"]);
   explorer.x = 68;
-  explorer.y = gameScene.height / 2 - explorer.height / 2;
+  explorer.y = 256 - explorer.height / 2;
   explorer.vx = 0;
   explorer.vy = 0;
   gameScene.addChild(explorer);
-  
-  //Treasure
+
   treasure = new Sprite(id["treasure.png"]);
-  treasure.x = gameScene.width - treasure.width - 48;
-  treasure.y = gameScene.height / 2 - treasure.height / 2;
+  treasure.x = 512 - treasure.width - 48;
+  treasure.y = 256 - treasure.height / 2;
   gameScene.addChild(treasure);
 
-  //Make the blobs
   var numberOfBlobs = 7,
       spacing = 48,
       xOffset = 150,
       speed = 2,
       direction = 1;
 
-  //An array to store all the blob monsters
-  blobs = [];
-
-  //Make as many blobs as there are `numberOfBlobs`
   for (var i = 0; i < numberOfBlobs; i++) {
-
-    //Make a blob
     var blob = new Sprite(id["blob.png"]);
-
-    //Space each blob horizontally according to the `spacing` value.
-    //`xOffset` determines the point from the left of the screen
-    //at which the first blob should be added
-    var x = spacing * i + xOffset;
-
-    //Give the blob a random y position
-    var y = randomInt(0, stage.height - blob.height);
-
-    //Set the blob's position
-    blob.x = x;
-    blob.y = y;
-
-    //Set the blob's vertical velocity. `direction` will be either `1` or
-    //`-1`. `1` means the enemy will move down and `-1` means the blob will
-    //move up. Multiplying `direction` by `speed` determines the blob's
-    //vertical direction
+    blob.x = spacing * i + xOffset;
+    blob.y = randomInt(32, 480 - blob.height);
     blob.vy = speed * direction;
-
-    //Reverse the direction for the next blob
     direction *= -1;
-
-    //Push the blob into the `blobs` array
     blobs.push(blob);
-
-    //Add the blob to the `gameScene`
     gameScene.addChild(blob);
-    
-
   }
 
-  
-
-  //Create the health bar
-  healthBar = new Container();
-  healthBar.position.set(stage.width - 170, 6)
-  gameScene.addChild(healthBar);
-
-  //Create the black background rectangle
-  //drawRoundedRect(x, y, width, height, cornerRadius)
-  //The last argument, cornerRadius is a number in pixels that determines by how much the corners should be rounded.
-  var innerBar = new Graphics();
-  innerBar.beginFill(0x000000);
-  innerBar.drawRect(0, 0, 128, 8);
-  innerBar.endFill();
-  healthBar.addChild(innerBar);
-
-  //Create the front red rectangle
-  var outerBar = new Graphics();
-  outerBar.beginFill(0xFF2000);
-  outerBar.drawRect(0, 0, 128, 8);
-  outerBar.endFill();
-  healthBar.addChild(outerBar);
-
-  healthBar.outer = outerBar;
- 
-  gameOver();
-  controlPlayer();
-  //Set the game state
-  state = play;
- 
-  //Start the game loop
-  gameLoop();
+  createHud(1, "Find the treasure!");
+  updateExplorerVelocity();
 }
 
-function gameLoop(){
+function buildLevel2() {
+  clearGameScene();
+  currentLevel = 2;
+  hasTreasure = true;
 
-  //Loop this function 60 times per second
-  requestAnimationFrame(gameLoop);
+  id = atlasCache.level2;
 
-  //Update the current game state
-  state();
-  c.update();
-  //Render the stage
-  renderer.render(stage);
-}
-function gameLoop2(){
-   //Loop this function 60 times per second
-  requestAnimationFrame(gameLoop2);
-
-  //Update the current game state
-  state();
-  c.update();
-  //Render the stage
-  renderer.render(stage);
-}
-
-function play() {
-
-  //use the explorer's velocity to make it move
-  explorer.x += explorer.vx;
-  explorer.y += explorer.vy;
-
-  //Contain the explorer inside the area of the dungeon
-  b.contain(explorer, {x: 28, y: 10, width: 488, height: 480});
-  //contain(explorer, stage);
-
-  //Set `explorerHit` to `false` before checking for a collision
-  var explorerHit = false;
- 
-  //Loop through all the sprites in the `enemies` array
-  blobs.forEach(function(blob) {
-
-    //Move the blob
-    blob.y += blob.vy;
-
-    //Check the blob's screen boundaries
-    /*The difference is scoping-LET-. var is scoped to the nearest function block 
-    and let is scoped to the nearest enclosing block (both are global if outside 
-    any block), which can be smaller than a function block. */
-    let blobHitsWall = b.contain(blob, {x: 28, y: 10, width: 488, height: 480});
-    //If the blob hits the top or bottom of the stage, reverse
-    //its direction
-    if(blobHitsWall) {
-		if (blobHitsWall.has("top") || blobHitsWall.has("bottom")) {
-		blob.vy *= -1;
-		}
-	}
-
-    //Test for a collision. If any of the enemies are touching
-    //the explorer, set `explorerHit` to `true`
-    if(b.hitTestRectangle(explorer, blob)) {
-      explorerHit = true;
-    }
-  });
-
-  //If the explorer is hit...
-  if(explorerHit) {
-
-    //Make the explorer semi-transparent
-    explorer.alpha = 0.5;
-    //console.log(hasTreasure);
-    //Reduce the width of the health bar's inner rectangle by 1 pixel
-    healthBar.outer.width -= 1;
-    if(hasTreasure){
-      //console.log("here");
-      treasure.x= explorer.x+38;
-      treasure.y= explorer.y+10;
-      b.contain(treasure, {x: 28, y: 10, width: 500, height: 480});
-      hasTreasure=false;
-    }
-    explosionSound();
-  } else {
-
-    //Make the explorer fully opaque (non-transparent) if it hasn't been hit
-    explorer.alpha = 1;
-  }
-
-  //Check for a collision between the explorer and the treasure
-  if (b.hitTestRectangle(explorer, treasure)) {
-    hasTreasure=true;
-    //If the treasure is touching the explorer, center it over the explorer
-    treasure.x = explorer.x + 8;
-    treasure.y = explorer.y + 20;
-  }
-
-  //Does the explorer have enough health? If the width of the `innerBar`
-  //is less than zero, end the game and display "You lost!"
-  if (healthBar.outer.width < 0) {
-     message.text = "You lost!";
-    state = end;
-   
-  }
-
-  //If the explorer has brought the treasure to the exit,
-  //end the game and display "You won!"
-  if (b.hitTestRectangle(treasure, door)) {
-    message.text = "Level 2!";
-    state = changeScene;
-    bonusSound();
-    
-  } 
-}
-function play2(){
-  //use the explorer's velocity to make it move
-  explorer.x += explorer.vx;
-  explorer.y += explorer.vy;
-
-  //Contain the explorer inside the area of the dungeon
-  b.contain(explorer, {x: 10, y: 90, width: 488, height: 480});
-  //contain(explorer, stage);
-
-  //Set `explorerHit` to `false` before checking for a collision
-  var explorerHit = false;
- 
-  //Loop through all the sprites in the `enemies` array
-  trolls.forEach(function(troll) {
-
-    //Move the troll
-    troll.x += troll.vx;
-
-    //Check the troll's screen boundaries
-    /*The difference is scoping-LET-. var is scoped to the nearest function block 
-    and let is scoped to the nearest enclosing block (both are global if outside 
-    any block), which can be smaller than a function block. */
-    let trollHitsWall = b.contain(troll, {x: 10, y: 90, width: 488, height: 480});
-    //If the troll hits the right or left of the stage, reverse
-    //its direction
-    if(trollHitsWall) {
-    if (trollHitsWall.has("right") || trollHitsWall.has("left")) {
-    troll.vx *= -1;
-    }
-  }
-
-    //Test for a collision. If any of the enemies are touching
-    //the explorer, set `explorerHit` to `true`
-    if(b.hitTestRectangle(explorer, troll)) {
-      explorerHit = true;
-    }
-  });
-
-  //If the explorer is hit...
-  if(explorerHit) {
-
-    //Make the explorer semi-transparent
-    explorer.alpha = 0.5;
-    //console.log(hasTreasure);
-    //Reduce the width of the health bar's inner rectangle by 1 pixel
-    healthBar.outer.width -= 1;
-    if(hasTreasure){
-      //console.log("here");
-      treasure.x= explorer.x+38;
-      treasure.y= explorer.y+10;
-      b.contain(treasure, {x: 10, y: 90, width: 500, height: 480});
-      hasTreasure=false;
-    }
-    explosionSound();
-  } else {
-
-    //Make the explorer fully opaque (non-transparent) if it hasn't been hit
-    explorer.alpha = 1;
-  }
-
-  //Check for a collision between the explorer and the treasure
-  if (b.hitTestRectangle(explorer, treasure)) {
-    hasTreasure=true;
-    //If the treasure is touching the explorer, center it over the explorer
-    treasure.x = explorer.x + 8;
-    treasure.y = explorer.y + 20;
-  }
-
-  //Does the explorer have enough health? If the width of the `innerBar`
-  //is less than zero, end the game and display "You lost!"
-  if (healthBar.outer.width < 0) {
-    message.text = "You lost!";
-    state = end;
-    
-  }
-
-  //If the explorer has brought the treasure to the exit,
-  //end the game and display "You won!"
-  if (b.hitTestRectangle(treasure, explorerShe)) {
-    
-    state = end;
-    message.text = "You won!";
-    bonusSound();
-    
-  } 
-}
-
-function end() {
-  gameOverScene.visible = true;
-  c.slide(gameOverScene, 0, 0);
-  c.slide(gameScene, -renderer.width, 0);
-  gameScene.visible = false;
-}
-function changeScene(){
-  gameOverScene.visible = true;
-  c.slide(gameOverScene, 0, 0);
-  c.slide(gameScene, -renderer.width, 0);
-  gameScene.visible = false;
-  ///
-loader
-  .add("images/sceneTwo.json")
-  .load(setup2);
-  
-}
-function setup2(){
-
-  //Make the game scene and add it to the stage
-  gameScene = new Container();
-  stage.addChild(gameScene);
-  sounds.whenLoaded=setupSound;
-  //Make the sprites and add them to the `gameScene`
-  //Create an alias for the texture atlas frame ids
-  id = resources["images/sceneTwo.json"].textures;
-
-  //Dungeon
   dungeon = new Sprite(id["sceneTwo.png"]);
   gameScene.addChild(dungeon);
 
-  
-
-  //Explorer
   explorer = new Sprite(id["explorerFin.png"]);
   explorer.x = 50;
-  explorer.y = 500 - explorer.height ;
+  explorer.y = 480 - explorer.height;
   explorer.vx = 0;
   explorer.vy = 0;
   gameScene.addChild(explorer);
-  
-  //Treasure
+
   treasure = new Sprite(id["treasure.png"]);
   treasure.x = explorer.x + 8;
   treasure.y = explorer.y + 20;
   gameScene.addChild(treasure);
 
-  //Explorer she
   explorerShe = new Sprite(id["explorerShe.png"]);
-  explorerShe.x = gameScene.width - explorerShe.width - 48;
+  explorerShe.x = 512 - explorerShe.width - 48;
   explorerShe.y = 100;
-  explorerShe.vx = 0;
-  explorerShe.vy = 0;
   gameScene.addChild(explorerShe);
 
-  //Make the trolls
   var numberOfTrolls = 4,
-      spacing = 65,
-      yOffset = 120,
+      spacing = 68,
+      yOffset = 115,
       speed = 2,
       direction = 1;
 
-  //An array to store all the troll monsters
-  trolls = [];
-
-  //Make as many trolls as there are `numberOftrolls`
   for (var i = 0; i < numberOfTrolls; i++) {
-
-    //Make a troll
     var troll = new Sprite(id["troll_1.png"]);
-
-    //Space each troll horizontally according to the `spacing` value.
-    //`xOffset` determines the point from the left of the screen
-    //at which the first troll should be added
-    var x = randomInt(0, stage.height - troll.height);
-
-    //Give the troll a random y position
-    var y = spacing * i + yOffset;
-
-    //Set the troll's position
-    troll.x = x;
-    troll.y = y;
-
-    //Set the troll's vertical velocity. `direction` will be either `1` or
-    //`-1`. `1` means the enemy will move down and `-1` means the troll will
-    //move up. Multiplying `direction` by `speed` determines the troll's
-    //vertical direction
+    troll.x = randomInt(130, 460 - troll.width);
+    troll.y = spacing * i + yOffset;
     troll.vx = speed * direction;
-
-    //Reverse the direction for the next troll
     direction *= -1;
-
-    //Push the troll into the `trolls` array
     trolls.push(troll);
-
-    //Add the troll to the `gameScene`
     gameScene.addChild(troll);
-    
-
   }
 
-  
+  createHud(2, "Deliver the treasure to your partner!");
+  updateExplorerVelocity();
+}
 
-  //Create the health bar
-  healthBar = new Container();
-  healthBar.position.set(stage.width - 170, 6)
-  gameScene.addChild(healthBar);
+function createOverlay() {
+  overlayScene = new Container();
+  overlayScene.visible = false;
+  stage.addChild(overlayScene);
 
-  //Create the black background rectangle
-  //drawRoundedRect(x, y, width, height, cornerRadius)
-  //The last argument, cornerRadius is a number in pixels that determines by how much the corners should be rounded.
-  var innerBar = new Graphics();
-  innerBar.beginFill(0x000000);
-  innerBar.drawRect(0, 0, 128, 8);
-  innerBar.endFill();
-  healthBar.addChild(innerBar);
+  var backdrop = new Graphics();
+  backdrop.beginFill(0x0b0b12, 0.78);
+  backdrop.drawRect(0, 0, 512, 512);
+  backdrop.endFill();
+  overlayScene.addChild(backdrop);
 
-  //Create the front red rectangle
-  var outerBar = new Graphics();
-  outerBar.beginFill(0xFF2000);
-  outerBar.drawRect(0, 0, 128, 8);
-  outerBar.endFill();
-  healthBar.addChild(outerBar);
+  overlayTitle = new Text("Indy's Adventure", {
+    fontFamily: "Trebuchet MS, Arial, sans-serif",
+    fontSize: 44,
+    fontWeight: "bold",
+    fill: "#f5d76e",
+    align: "center"
+  });
+  overlayTitle.anchor.set(0.5);
+  overlayTitle.position.set(256, 185);
+  overlayScene.addChild(overlayTitle);
 
-  healthBar.outer = outerBar;
-  
-  controlPlayer();
-  //Set the game state
+  overlaySubtitle = new Text("", {
+    fontFamily: "Trebuchet MS, Arial, sans-serif",
+    fontSize: 18,
+    fill: "#eaeaf2",
+    align: "center",
+    wordWrap: true,
+    wordWrapWidth: 420
+  });
+  overlaySubtitle.anchor.set(0.5);
+  overlaySubtitle.position.set(256, 245);
+  overlayScene.addChild(overlaySubtitle);
+
+  overlayButton = new Container();
+  overlayButton.position.set(176, 295);
+  overlayButton.interactive = true;
+  overlayButton.buttonMode = true;
+
+  var btnBg = new Graphics();
+  btnBg.beginFill(0xf5b942);
+  btnBg.drawRoundedRect(0, 0, 160, 44, 8);
+  btnBg.endFill();
+  overlayButton.addChild(btnBg);
+
+  overlayButtonText = new Text("Start Game", {
+    fontFamily: "Trebuchet MS, Arial, sans-serif",
+    fontSize: 18,
+    fontWeight: "bold",
+    fill: "#14141c"
+  });
+  overlayButtonText.anchor.set(0.5);
+  overlayButtonText.position.set(80, 22);
+  overlayButton.addChild(overlayButtonText);
+
+  overlayButton.on("pointertap", handlePrimaryAction);
+  overlayScene.addChild(overlayButton);
+
+  overlaySecondaryButton = new Container();
+  overlaySecondaryButton.position.set(176, 352);
+  overlaySecondaryButton.interactive = true;
+  overlaySecondaryButton.buttonMode = true;
+  overlaySecondaryButton.visible = false;
+
+  var secBg = new Graphics();
+  secBg.beginFill(0x2c2c3e);
+  secBg.lineStyle(1, 0x565678);
+  secBg.drawRoundedRect(0, 0, 160, 38, 8);
+  secBg.endFill();
+  overlaySecondaryButton.addChild(secBg);
+
+  var secText = new Text("Restart (R)", {
+    fontFamily: "Trebuchet MS, Arial, sans-serif",
+    fontSize: 15,
+    fontWeight: "bold",
+    fill: "#eaeaf2"
+  });
+  secText.anchor.set(0.5);
+  secText.position.set(80, 19);
+  overlaySecondaryButton.addChild(secText);
+
+  overlaySecondaryButton.on("pointertap", restartGame);
+  overlayScene.addChild(overlaySecondaryButton);
+}
+
+function showStartScreen() {
+  overlayTitle.text = "Indy's Adventure";
+  overlaySubtitle.text = "Grab the treasure and reach the exit!";
+  overlayButtonText.text = "Play";
+  overlayButton.visible = true;
+  overlaySecondaryButton.visible = false;
+  overlayScene.visible = true;
+  state = startState;
+}
+
+function showPauseScreen() {
+  if (state !== play && state !== play2) return;
+  pausedReturnState = state;
+  overlayTitle.text = "Paused";
+  overlaySubtitle.text = "Press Enter / Space to resume or R to restart";
+  overlayButtonText.text = "Resume";
+  overlayButton.visible = true;
+  overlaySecondaryButton.visible = true;
+  overlayScene.visible = true;
+  state = pausedState;
+}
+
+function resumeFromPause() {
+  if (state !== pausedState || !pausedReturnState) return;
+  overlayScene.visible = false;
+  overlaySecondaryButton.visible = false;
+  state = pausedReturnState;
+  pausedReturnState = null;
+}
+
+function showLevelTransition() {
+  overlayTitle.text = "Level 2!";
+  overlaySubtitle.text = "Watch out for the trolls...";
+  overlayButton.visible = false;
+  overlaySecondaryButton.visible = false;
+  overlayScene.visible = true;
+  transitionTimer = 75;
+  state = transitionState;
+}
+
+function showEndScreen(won) {
+  overlayTitle.text = won ? "You Won!" : "You Lost!";
+  overlaySubtitle.text = won
+    ? "You delivered the treasure safely!"
+    : "Indy ran out of health.";
+  overlayButtonText.text = "Play Again";
+  overlayButton.visible = true;
+  overlaySecondaryButton.visible = false;
+  overlayScene.visible = true;
+  state = endState;
+}
+
+function restartGame() {
+  resumeAudioContext();
+  pausedReturnState = null;
+  overlayScene.visible = false;
+  overlaySecondaryButton.visible = false;
+  buildLevel1();
+  state = play;
+  startMusicIfAllowed();
+}
+
+function handlePrimaryAction() {
+  resumeAudioContext();
+
+  if (state === startState || state === endState) {
+    restartGame();
+  } else if (state === transitionState) {
+    startLevel2();
+  } else if (state === pausedState) {
+    resumeFromPause();
+  } else if (state === play || state === play2) {
+    showPauseScreen();
+  }
+}
+
+function startLevel2() {
+  overlayScene.visible = false;
+  overlaySecondaryButton.visible = false;
+  buildLevel2();
   state = play2;
- 
-  //Start the game loop
-  gameLoop2();
 }
 
-function gameOver(){
-   //----------------------GAME OVER-------------------------
-  //Create the `gameOver` scene
-  gameOverScene = new Container();
-  //slide trans
-  gameOverScene.x=renderer.width;
+function startState() {}
+function pausedState() {}
+function endState() {}
 
-  stage.addChild(gameOverScene);
-
-  //Make the `gameOver` scene invisible when the game first starts
-  gameOverScene.visible = false;
-
-  //Create the text sprite and add it to the `gameOver` scene
-  message = new Text(
-    "The End!", 
-    {font: "64px Futura", fill: "white"}
-  );
-  message.x = 120;
-  message.y = stage.height / 2 - 32;
-  gameOverScene.addChild(message);
-
+function transitionState() {
+  transitionTimer -= 1;
+  if (transitionTimer <= 0) {
+    startLevel2();
+  }
 }
+
+function applyDamage(bounds) {
+  if (invulnerableTimer > 0) return;
+
+  healthBar.outer.width = Math.max(0, healthBar.outer.width - 16);
+  invulnerableTimer = 45;
+
+  if (hasTreasure) {
+    treasure.x = explorer.x + 38;
+    treasure.y = explorer.y + 10;
+    b.contain(treasure, bounds);
+    hasTreasure = false;
+    if (currentLevel === 1) {
+      hudHintText.text = "Find the treasure!";
+    } else {
+      hudHintText.text = "Recover the treasure!";
+    }
+  }
+
+  explosionSound();
+}
+
+function updateInvulnerability() {
+  if (invulnerableTimer > 0) {
+    invulnerableTimer -= 1;
+    explorer.alpha = invulnerableTimer % 6 < 3 ? 0.35 : 1;
+  } else {
+    explorer.alpha = 1;
+  }
+}
+
+function play() {
+  explorer.x += explorer.vx;
+  explorer.y += explorer.vy;
+
+  var bounds = {x: 28, y: 28, width: 488, height: 480};
+  b.contain(explorer, bounds);
+
+  var explorerHit = false;
+
+  blobs.forEach(function(blob) {
+    blob.y += blob.vy;
+
+    var blobHitsWall = b.contain(blob, bounds);
+    if (blobHitsWall) {
+      if (blobHitsWall.has("top") || blobHitsWall.has("bottom")) {
+        blob.vy *= -1;
+      }
+    }
+
+    if (b.hitTestRectangle(explorer, blob)) {
+      explorerHit = true;
+    }
+  });
+
+  if (explorerHit) {
+    applyDamage(bounds);
+  }
+  updateInvulnerability();
+
+  if (b.hitTestRectangle(explorer, treasure)) {
+    if (!hasTreasure) {
+      hasTreasure = true;
+      hudHintText.text = "Carry it to the door!";
+      pickupSound();
+    }
+    treasure.x = explorer.x + 8;
+    treasure.y = explorer.y + 20;
+  }
+
+  if (healthBar.outer.width <= 0) {
+    showEndScreen(false);
+    return;
+  }
+
+  if (hasTreasure && (b.hitTestRectangle(treasure, door) || b.hitTestRectangle(explorer, door))) {
+    bonusSound();
+    showLevelTransition();
+  }
+}
+
+function play2() {
+  explorer.x += explorer.vx;
+  explorer.y += explorer.vy;
+
+  var bounds = {x: 10, y: 90, width: 488, height: 480};
+  b.contain(explorer, bounds);
+
+  var explorerHit = false;
+
+  trolls.forEach(function(troll) {
+    troll.x += troll.vx;
+
+    var trollHitsWall = b.contain(troll, bounds);
+    if (trollHitsWall) {
+      if (trollHitsWall.has("right") || trollHitsWall.has("left")) {
+        troll.vx *= -1;
+      }
+    }
+
+    if (b.hitTestRectangle(explorer, troll)) {
+      explorerHit = true;
+    }
+  });
+
+  if (explorerHit) {
+    applyDamage(bounds);
+  }
+  updateInvulnerability();
+
+  if (b.hitTestRectangle(explorer, treasure)) {
+    if (!hasTreasure) {
+      hasTreasure = true;
+      hudHintText.text = "Deliver the treasure to your partner!";
+      pickupSound();
+    }
+    treasure.x = explorer.x + 8;
+    treasure.y = explorer.y + 20;
+  }
+
+  if (healthBar.outer.width <= 0) {
+    showEndScreen(false);
+    return;
+  }
+
+  if (hasTreasure && (b.hitTestRectangle(treasure, explorerShe) || b.hitTestRectangle(explorer, explorerShe))) {
+    bonusSound();
+    showEndScreen(true);
+  }
+}
+
 /* Helper functions */
 
-//The `randomInt` helper function
 function randomInt(min, max) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
 }
 
-//The `keyboard` helper function
 function keyboard(keyCode) {
   var key = {};
   key.code = keyCode;
@@ -516,153 +664,219 @@ function keyboard(keyCode) {
   key.isUp = true;
   key.press = undefined;
   key.release = undefined;
-  //The `downHandler`
+
   key.downHandler = function(event) {
-    if (event.keyCode === key.code) {
-      if (key.isUp && key.press) key.press();
+    var code = event.keyCode || event.which;
+    if (code === key.code) {
+      var wasUp = key.isUp;
       key.isDown = true;
       key.isUp = false;
+      if (wasUp && key.press) key.press();
+      event.preventDefault();
     }
-    event.preventDefault();
   };
 
-  //The `upHandler`
   key.upHandler = function(event) {
-    if (event.keyCode === key.code) {
-      if (key.isDown && key.release) key.release();
+    var code = event.keyCode || event.which;
+    if (code === key.code) {
+      var wasDown = key.isDown;
       key.isDown = false;
       key.isUp = true;
+      if (wasDown && key.release) key.release();
+      event.preventDefault();
     }
-    event.preventDefault();
   };
 
-  //Attach event listeners
-  window.addEventListener(
-    "keydown", key.downHandler.bind(key), false
-  );
-  window.addEventListener(
-    "keyup", key.upHandler.bind(key), false
-  );
+  window.addEventListener("keydown", key.downHandler.bind(key), false);
+  window.addEventListener("keyup", key.upHandler.bind(key), false);
   return key;
 }
-function controlPlayer(){
-  //Capture the keyboard arrow keys
-  var left = keyboard(37),
-      up = keyboard(38),
-      right = keyboard(39),
-      down = keyboard(40);
 
-  //Left arrow key `press` method
-  left.press = function() {
+function updateExplorerVelocity() {
+  if (!explorer) return;
+  var speed = 5;
+  var vx = 0;
+  var vy = 0;
 
-    //Change the explorer's velocity when the key is pressed
-    explorer.vx = -5;
-    explorer.vy = 0;
-  };
+  if (keys.left && keys.left.isDown) vx -= speed;
+  if (keys.right && keys.right.isDown) vx += speed;
+  if (keys.up && keys.up.isDown) vy -= speed;
+  if (keys.down && keys.down.isDown) vy += speed;
 
-  //Left arrow key `release` method
-  left.release = function() {
-
-    //If the left arrow has been released, and the right arrow isn't down,
-    //and the explorer isn't moving vertically:
-    //Stop the explorer
-    if (!right.isDown && explorer.vy === 0) {
-      explorer.vx = 0;
-    }
-  };
-
-  //Up
-  up.press = function() {
-    explorer.vy = -5;
-    explorer.vx = 0;
-  };
-  up.release = function() {
-    if (!down.isDown && explorer.vx === 0) {
-      explorer.vy = 0;
-    }
-  };
-
-  //Right
-  right.press = function() {
-    explorer.vx = 5;
-    explorer.vy = 0;
-  };
-  right.release = function() {
-    if (!left.isDown && explorer.vy === 0) {
-      explorer.vx = 0;
-    }
-  };
-
-  //Down
-  down.press = function() {
-    explorer.vy = 5;
-    explorer.vx = 0;
-  };
-  down.release = function() {
-    if (!up.isDown && explorer.vx === 0) {
-      explorer.vy = 0;
-    }
-  };
-
+  explorer.vx = vx;
+  explorer.vy = vy;
 }
-//The sound effect functions
+
+function initControls() {
+  keys.left = keyboard(37);
+  keys.up = keyboard(38);
+  keys.right = keyboard(39);
+  keys.down = keyboard(40);
+
+  [keys.left, keys.up, keys.right, keys.down].forEach(function(k) {
+    k.press = function() {
+      resumeAudioContext();
+      startMusicIfAllowed();
+      updateExplorerVelocity();
+    };
+    k.release = function() {
+      updateExplorerVelocity();
+    };
+  });
+
+  var enterKey = keyboard(13);
+  var spaceKey = keyboard(32);
+  var escKey = keyboard(27);
+  var restartKey = keyboard(82);
+  enterKey.press = handlePrimaryAction;
+  spaceKey.press = handlePrimaryAction;
+  escKey.press = function() {
+    if (state === play || state === play2) {
+      showPauseScreen();
+    } else if (state === pausedState) {
+      resumeFromPause();
+    }
+  };
+  restartKey.press = function() {
+    if (state !== startState) {
+      restartGame();
+    }
+  };
+
+  window.addEventListener("blur", function() {
+    [keys.left, keys.up, keys.right, keys.down].forEach(function(k) {
+      if (k) {
+        k.isDown = false;
+        k.isUp = true;
+      }
+    });
+    updateExplorerVelocity();
+  });
+}
+
+/* Audio setup and volume controls */
+
+function resumeAudioContext() {
+  if (typeof actx !== "undefined" && actx && actx.state === "suspended") {
+    actx.resume();
+  }
+}
+
+function applyMasterVolume() {
+  if (music) {
+    music.volume = masterVolume * musicBaseVolume;
+  }
+}
+
+function startMusicIfAllowed() {
+  if (music && music.buffer && !music.playing && !musicPausedByUser && masterVolume > 0) {
+    music.play();
+  }
+}
+
+function setupHtmlAudioMusic() {
+  var el = new Audio("sounds/overworld_L.ogg");
+  el.loop = true;
+  music = {
+    buffer: true,
+    get loop() { return el.loop; },
+    set loop(v) { el.loop = v; },
+    get volume() { return el.volume; },
+    set volume(v) { el.volume = Math.max(0, Math.min(1, v)); },
+    get playing() { return !el.paused && !el.ended; },
+    pan: 0,
+    play: function() {
+      var p = el.play();
+      if (p && p.catch) p.catch(function() {});
+    },
+    pause: function() {
+      el.pause();
+    }
+  };
+  applyMasterVolume();
+}
+
 function setupSound() {
-    //Create the sounds
-  var   music = sounds["sounds/overworld_L.ogg"];
+  var loadedMusic = sounds["sounds/overworld_L.ogg"];
+  if (!loadedMusic || !loadedMusic.buffer) return;
 
-  //Make the music loop
+  music = loadedMusic;
   music.loop = true;
-
-  //Set the pan 
   music.pan = 0;
+  applyMasterVolume();
 
-  //Set the music volume
-  music.volume = 0.7;  
+  // Attempt playback if browser already allows it; otherwise user gesture starts it
+  if (typeof actx !== "undefined" && actx.state === "running" && !musicPausedByUser && masterVolume > 0 && !music.playing) {
+    music.play();
+  }
+}
 
-  //Capture the keyboard events
-  music.play();
+function initAudioControls() {
   var p = keyboard(80),
       m = keyboard(77);
-     
-  //Control the sounds based on which keys are pressed
 
-  //Play the loaded music sound
   p.press = function() {
-    if (!music.playing) {
-      music.play();
-    }
-  }
+    resumeAudioContext();
+    musicPausedByUser = false;
+    startMusicIfAllowed();
+  };
 
-  //Pause the music 
   m.press = function() {
-    music.pause();
-    };
+    musicPausedByUser = true;
+    if (music && music.playing) {
+      music.pause();
+    }
+  };
+
+  var slider = document.getElementById("volumeSlider");
+  var label = document.getElementById("volumeLabel");
+  if (slider) {
+    slider.value = Math.round(masterVolume * 100);
+    if (label) label.textContent = slider.value + "%";
+
+    slider.addEventListener("input", function() {
+      resumeAudioContext();
+      masterVolume = Number(slider.value) / 100;
+      if (label) label.textContent = slider.value + "%";
+      applyMasterVolume();
+      if (masterVolume === 0 && music && music.playing) {
+        music.pause();
+      } else if (masterVolume > 0) {
+        startMusicIfAllowed();
+      }
+    });
+    slider.addEventListener("change", function() {
+      slider.blur();
+    });
+  }
 }
-//The explosion sound
+
 function explosionSound() {
+  if (masterVolume <= 0) return;
   soundEffect(
-    16,          //frequency
-    0,           //attack
-    1,           //decay
-    "sawtooth",  //waveform
-    .5,           //volume
-    0,           //pan
-    0,           //wait before playing
-    0,           //pitch bend amount
-    false,       //reverse
-    0,           //random pitch range
-    50,          //dissonance
-    undefined,   //echo: [delay, feedback, filter]
-    undefined    //reverb: [duration, decay, reverse?]
+    110,                  // frequency
+    0,                    // attack
+    0.3,                  // decay (shorter and softer)
+    "sawtooth",           // waveform
+    0.35 * masterVolume,  // volume scaled cleanly
+    0,                    // pan
+    0,                    // wait
+    60,                   // pitch bend down
+    false,
+    0,
+    25
   );
 }
 
-//The bonus points sound
+function pickupSound() {
+  if (masterVolume <= 0) return;
+  soundEffect(659.25, 0, 0.12, "triangle", 0.35 * masterVolume, 0, 0);
+}
+
 function bonusSound() {
-  //D
-  soundEffect(587.33, 0, 0.2, "square", 1, 0, 0);
-  //A
-  soundEffect(880, 0, 0.2, "square", 1, 0, 0.1);
-  //High D
-  soundEffect(1174.66, 0, 0.3, "square", 1, 0, 0.2);
+  if (masterVolume <= 0) return;
+  var vol = 0.3 * masterVolume;
+  soundEffect(587.33, 0, 0.18, "square", vol, 0, 0);
+  soundEffect(880, 0, 0.18, "square", vol, 0, 0.1);
+  soundEffect(1174.66, 0, 0.25, "square", vol, 0, 0.2);
 }

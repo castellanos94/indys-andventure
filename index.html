@@ -1,15 +1,77 @@
 <!doctype html>
-<meta charset="utf-8">
-<title>Indy's Adventure</title>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Indy's Adventure</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 20px;
+      background: #14141c;
+      color: #eaeaf2;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    canvas {
+      border: 2px solid #34344a;
+      border-radius: 6px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+      display: block;
+    }
+    .controls {
+      width: 512px;
+      box-sizing: border-box;
+      background: #1e1e2b;
+      border: 1px solid #2f2f44;
+      border-radius: 6px;
+      padding: 10px 14px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .audio-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 6px;
+    }
+    .audio-row input[type="range"] {
+      flex: 1;
+      accent-color: #f5b942;
+      cursor: pointer;
+    }
+    kbd {
+      background: #2c2c3e;
+      border: 1px solid #44445e;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 12px;
+    }
+  </style>
+</head>
 <body>
-<script src="Library/pixi.min.js"></script>
-<script src="Library/bump.js"></script>
-<script src="Library/sound.js"></script>
-<script src="Library/charm.js"></script>
-<script src="sceneOne.js"></script>
-<br> Use the keyboard arrow keys to help Indy find the treasure and carry it to the exit  ← ↑ ↓ → 
-<p> Press keyboard keys to control
-<br> p - Play music
-<br> m - Pause music
-</p>
+  <div id="game-container"></div>
+
+  <div class="controls">
+    <div>
+      Use the arrow keys <kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd> to help Indy carry the treasure to the exit.
+      <br>
+      <kbd>Enter</kbd> / <kbd>Space</kbd> Start or Pause &middot; <kbd>R</kbd> Restart
+    </div>
+    <div class="audio-row">
+      <span>Audio: <kbd>P</kbd> Play &middot; <kbd>M</kbd> Pause</span>
+      <label for="volumeSlider">Volumen:</label>
+      <input id="volumeSlider" type="range" min="0" max="100" value="25">
+      <span id="volumeLabel">25%</span>
+    </div>
+  </div>
+
+  <script src="Library/pixi.min.js"></script>
+  <script src="Library/bump.js"></script>
+  <script src="Library/sound.js"></script>
+  <script src="Library/charm.js"></script>
+  <script src="sceneOne.js"></script>
 </body>
+</html>
