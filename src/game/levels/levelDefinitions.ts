@@ -148,12 +148,12 @@ export const LEVEL_DEFINITIONS: Record<number, LevelDefinition> = {
       {
         tx: 9,
         ty: 24,
-        label: "Nota de Mahala",
+        label: "Grabado Antiguo",
         dialogue: [
           {
-            speaker: "Mahala (Nota)",
-            portraitKey: "portrait_mahala",
-            text: "«Chei: me adelanté hacia el Claro de la Fogata para descifrar cómo ensamblar la ofrenda. Busca los fragmentos en las ruinas; te iré dejando notas en el camino.»",
+            speaker: "Inscripción del Santuario",
+            portraitKey: "portrait_chei",
+            text: "«Quien busque restaurar el Corazón del Valle deberá reunir Raíz, Agua y Luz antes de avivar la fogata sagrada del claro.»",
           },
         ],
       },
@@ -188,9 +188,9 @@ export const LEVEL_DEFINITIONS: Record<number, LevelDefinition> = {
     doorPos: { tx: 3, ty: 4, requiresKey: true, requiresPiece: false },
     transitionNote: {
       heading: "Cámara de Entrada superada",
-      speaker: "Mahala",
-      portraitKey: "portrait_mahala",
-      text: "¡Bien hecho al cruzar el umbral, Chei! Tus gatos me avisaron que ya saliste de la primera cámara. Las Galerías Antiguas guardan el primer fragmento detrás de unas rejas rúnicas; elige quién te acompaña.",
+      speaker: "Bitácora de Chei",
+      portraitKey: "portrait_chei",
+      text: "Logramos cruzar la primera cámara sin contratiempos. Las Galerías Antiguas guardan el primer fragmento detrás de unas rejas rúnicas; es buen momento para elegir quién me acompaña.",
     },
   },
 
@@ -326,9 +326,9 @@ export const LEVEL_DEFINITIONS: Record<number, LevelDefinition> = {
     doorPos: { tx: 4, ty: 4, requiresKey: false, requiresPiece: true },
     transitionNote: {
       heading: "1.ª Pieza Recuperada: Fragmento de Raíz",
-      speaker: "Mahala",
-      portraitKey: "portrait_mahala",
-      text: "¡Increíble, Chei! Ya tienes el Fragmento de Raíz. Las inscripciones revelan que el segundo fragmento —el de Agua— fue absorbido por una criatura gigante más abajo. Recuerda activar la habilidad de tu compañero con [Q].",
+      speaker: "Bitácora de Chei",
+      portraitKey: "portrait_chei",
+      text: "Ya tengo el Fragmento de Raíz. Las tallas del corredor indican que el segundo fragmento —el de Agua— fue absorbido por una criatura gigante más abajo. Recuerda usar la habilidad de tu compañero con [Q].",
     },
   },
 
@@ -440,9 +440,9 @@ export const LEVEL_DEFINITIONS: Record<number, LevelDefinition> = {
     doorPos: { tx: 21, ty: 2, requiresKey: false, requiresPiece: true },
     transitionNote: {
       heading: "Capítulo 1 Completado · 2.ª Pieza Recuperada",
-      speaker: "Mahala",
-      portraitKey: "portrait_mahala",
-      text: "¡Venciste al Slime Gigante y recuperaste el Fragmento de Agua! Ya saliste de las ruinas subterráneas. En el Bosque Petrificado nos espera la última pieza: el Fragmento de Luz.",
+      speaker: "Bitácora de Chei",
+      portraitKey: "portrait_chei",
+      text: "Vencimos al Slime Gigante y recuperamos el Fragmento de Agua. Al salir de las ruinas nos espera el Bosque Petrificado y la última pieza: el Fragmento de Luz.",
     },
   },
 
@@ -533,9 +533,9 @@ export const LEVEL_DEFINITIONS: Record<number, LevelDefinition> = {
     doorPos: { tx: 7, ty: 3, requiresKey: true, requiresPiece: false },
     transitionNote: {
       heading: "Sendero de Musgo superado",
-      speaker: "Mahala",
-      portraitKey: "portrait_mahala",
-      text: "Avanzas muy rápido por el bosque, Chei. Más adelante el río antiguo corta las ruinas y los Espíritus de Espinas lanzan proyectiles desde la maleza; busca las palancas para desplegar los puentes.",
+      speaker: "Bitácora de Chei",
+      portraitKey: "portrait_chei",
+      text: "Atravesamos la zona de los trolls de piedra. Más adelante el río antiguo corta las ruinas y hay Espíritus de Espinas entre la maleza; habrá que activar las palancas de los puentes.",
     },
   },
 
@@ -628,16 +628,16 @@ export const LEVEL_DEFINITIONS: Record<number, LevelDefinition> = {
         {
           speaker: "Chei",
           portraitKey: "portrait_chei",
-          text: "¡El Fragmento de Luz! Con Raíz, Agua y Luz ya tenemos las 3 piezas. ¡Es hora de ir al Claro de la Fogata con Mahala!",
+          text: "¡El Fragmento de Luz! Con Raíz, Agua y Luz ya tenemos las 3 piezas. ¡Es hora de ir al Claro de la Fogata con Pantalones!",
         },
       ],
     },
     doorPos: { tx: 35, ty: 3, requiresKey: false, requiresPiece: true },
     transitionNote: {
       heading: "3.ª Pieza Recuperada: Fragmento de Luz",
-      speaker: "Mahala",
-      portraitKey: "portrait_mahala",
-      text: "¡Tienes los 3 fragmentos, Chei! Raíz, Agua y Luz están completos. Te espero junto a la fogata sagrada en el Claro para ensamblar la ofrenda.",
+      speaker: "Bitácora de Chei",
+      portraitKey: "portrait_chei",
+      text: "Raíz, Agua y Luz están reunidos al fin. Ahora toca abrirse paso hasta la fogata sagrada del claro para que Pantalones guíe el ensamblaje de la ofrenda.",
     },
   },
 
@@ -648,7 +648,7 @@ export const LEVEL_DEFINITIONS: Record<number, LevelDefinition> = {
     title: "6. Claro de la Fogata",
     biome: "forest",
     floorTint: 0xffe4b8,
-    initialObjective: "Supera la emboscada y reúnete con Mahala junto a la fogata [E]",
+    initialObjective: "Supera la emboscada y reúnete con Pantalones junto a la fogata [E]",
     // 38 columns x 26 rows
     map: [
       "######################################", // 0
@@ -679,36 +679,15 @@ export const LEVEL_DEFINITIONS: Record<number, LevelDefinition> = {
       "######################################", // 25
     ],
     playerSpawn: { tx: 18, ty: 23 },
-    cats: [
-      {
-        id: "pantalones",
-        tx: 23,
-        ty: 4,
-        label: "Pantalones",
-        initialDialogue: [
-          {
-            speaker: "Pantalones",
-            portraitKey: "portrait_pantalones",
-            text: "El sello subterráneo ha respondido al llamado de la ofrenda. El camino a las Catacumbas Rúnicas está abierto, pero sus guardianes pondrán a prueba tu determinación.",
-          },
-        ],
-        repeatDialogue: [
-          {
-            speaker: "Pantalones",
-            portraitKey: "portrait_pantalones",
-            text: "Cruza el portal del norte cuando estés listo para descender a las Catacumbas.",
-          },
-        ],
-      },
-    ],
+    cats: [],
     assemblyCamp: {
       tx: 20,
       ty: 5,
       dialogue: [
         {
-          speaker: "Mahala",
-          portraitKey: "portrait_mahala",
-          text: "¡Lo lograste, Chei! Raíz, Agua y Luz... las tres piezas encajan exactamente como decían los grabados del santuario. Acércalas al fuego sagrado para unirlas.",
+          speaker: "Pantalones",
+          portraitKey: "portrait_pantalones",
+          text: "¡Lo lograste, Chei! Raíz, Agua y Luz... las tres piezas encajan exactamente como dictan los altares antiguos. Acércalas al fuego sagrado para unirlas.",
         },
         {
           speaker: "Pantalones",
@@ -716,9 +695,9 @@ export const LEVEL_DEFINITIONS: Record<number, LevelDefinition> = {
           text: "El sello subterráneo ha respondido al llamado de la ofrenda. El camino a las Catacumbas Rúnicas está abierto, pero sus guardianes pondrán a prueba tu determinación.",
         },
         {
-          speaker: "Mahala",
-          portraitKey: "portrait_mahala",
-          text: "Yo coordinaré el campamento y mantendré estable el vínculo de la reliquia mientras despejas los cristales rúnicos abajo. ¡Nos veremos en la antecámara!",
+          speaker: "Chei",
+          portraitKey: "portrait_chei",
+          text: "El Corazón del Valle volvió a latir en nuestras manos. ¡Descendamos juntos hacia el altar profundo!",
         },
       ],
     },
@@ -739,9 +718,9 @@ export const LEVEL_DEFINITIONS: Record<number, LevelDefinition> = {
     doorPos: { tx: 18, ty: 2, requiresKey: false, requiresPiece: false, requiresAssembly: true },
     transitionNote: {
       heading: "Capítulo 2 Completado · Ofrenda Ensamblada",
-      speaker: "Mahala",
-      portraitKey: "portrait_mahala",
-      text: "El Corazón del Valle vuelve a latir unido. Ahora comienza el Capítulo 3 en las Catacumbas Rúnicas: ten cuidado con los pinchos temporizados y las Armaduras Rúnicas que bloquean por delante.",
+      speaker: "Bitácora de Chei",
+      portraitKey: "portrait_chei",
+      text: "Gracias al ritual de Pantalones, el Corazón del Valle vuelve a latir unido. Comenzamos el descenso a las Catacumbas Rúnicas: ojo con los pinchos y las Armaduras Rúnicas.",
     },
   },
 
@@ -842,9 +821,9 @@ export const LEVEL_DEFINITIONS: Record<number, LevelDefinition> = {
     doorPos: { tx: 4, ty: 3, requiresKey: true, requiresPiece: false },
     transitionNote: {
       heading: "Corredor de Pinchos superado",
-      speaker: "Mahala",
-      portraitKey: "portrait_mahala",
-      text: "La reliquia vibra cada vez más fuerte. En el Salón de los Cristales deberás encender los 3 cristales rúnicos con tu arma mientras esquivas las Calaveras Rúnicas.",
+      speaker: "Bitácora de Chei",
+      portraitKey: "portrait_chei",
+      text: "La reliquia vibra cada vez más fuerte. En el Salón de los Cristales habrá que encender los 3 cristales rúnicos mientras esquivamos las Calaveras Rúnicas.",
     },
   },
 
@@ -940,9 +919,9 @@ export const LEVEL_DEFINITIONS: Record<number, LevelDefinition> = {
     doorPos: { tx: 4, ty: 3, requiresKey: false, requiresPiece: false, requiresCrystals: true },
     transitionNote: {
       heading: "Salón de los Cristales sintonizado",
-      speaker: "Mahala",
-      portraitKey: "portrait_mahala",
-      text: "¡Los tres cristales rúnicos resuenan con el Corazón del Valle! Ya solo queda la Antecámara Sellada antes de enfrentar al Guardián del Altar.",
+      speaker: "Bitácora de Chei",
+      portraitKey: "portrait_chei",
+      text: "Los tres cristales rúnicos ya resuenan con el Corazón del Valle. Solo queda atravesar la Antecámara Sellada antes de enfrentar al Guardián del Altar.",
     },
   },
 
@@ -1100,9 +1079,9 @@ export const LEVEL_DEFINITIONS: Record<number, LevelDefinition> = {
     doorPos: { tx: 22, ty: 2, requiresKey: true, requiresPiece: false },
     transitionNote: {
       heading: "Capítulo 3 Completado · Antecámara Despejada",
-      speaker: "Mahala",
-      portraitKey: "portrait_mahala",
-      text: "Todo el equipo está reunido frente al Altar del Guardián. Solo falta el combate final contra el Gólem Ancestral y la entrega del Corazón del Valle.",
+      speaker: "Bitácora de Chei",
+      portraitKey: "portrait_chei",
+      text: "Ikki, Jinora, Meelo, Pantalones y yo estamos frente al Altar del Guardián. Solo falta derrotar al Gólem Ancestral y depositar el Corazón del Valle.",
     },
   },
 };

@@ -77,7 +77,7 @@ export class PlayScene extends Phaser.Scene {
   private keySprite: Phaser.Physics.Arcade.Sprite | null = null;
   private pieceSprite: Phaser.Physics.Arcade.Sprite | null = null;
   private pieceBarrier: Phaser.GameObjects.Arc | null = null;
-  private mahalaNpc: { sprite: Phaser.GameObjects.Sprite; prompt: Phaser.GameObjects.Text } | null =
+  private ritualNpc: { sprite: Phaser.GameObjects.Sprite; prompt: Phaser.GameObjects.Text } | null =
     null;
   private treatSprites: Phaser.Physics.Arcade.Sprite[] = [];
 
@@ -124,7 +124,7 @@ export class PlayScene extends Phaser.Scene {
     this.keySprite = null;
     this.pieceSprite = null;
     this.pieceBarrier = null;
-    this.mahalaNpc = null;
+    this.ritualNpc = null;
     this.companion = null;
     this.secretCompassTimer = 0;
     this.gatesOpened = false;
@@ -236,16 +236,16 @@ export class PlayScene extends Phaser.Scene {
       this.crystals.push({ sprite: img, lit: false });
     }
 
-    // Level 6 Sacred Assembly Campfire + Mahala
+    // Level 6 Sacred Assembly Campfire + Pantalones
     if (def.assemblyCamp) {
       const ax = (def.assemblyCamp.tx + 0.5) * TILE_SIZE;
       const ay = (def.assemblyCamp.ty + 0.5) * TILE_SIZE;
       const fire = this.add.sprite(ax - 36, ay, "campfire", 0).setDepth(6);
       fire.play("fire-burn");
-      const mahalaSprite = this.add.sprite(ax, ay, "mahala", 0).setDepth(9);
-      mahalaSprite.play("mahala-idle");
+      const ritualSprite = this.add.sprite(ax, ay, "cat_pantalones", 0).setDepth(9);
+      ritualSprite.play("cat-pantalones-idle");
       const prompt = this.add
-        .text(ax, ay - 26, "[E] Mahala (Ensamblar)", {
+        .text(ax, ay - 26, "[E] Pantalones (Ensamblar)", {
           fontFamily: "Trebuchet MS, sans-serif",
           fontSize: "11px",
           fontStyle: "bold",
@@ -255,7 +255,7 @@ export class PlayScene extends Phaser.Scene {
         })
         .setOrigin(0.5)
         .setDepth(12);
-      this.mahalaNpc = { sprite: mahalaSprite, prompt };
+      this.ritualNpc = { sprite: ritualSprite, prompt };
     }
 
     // Breakable jars (Dash or Attack [J] to smash)
@@ -332,7 +332,7 @@ export class PlayScene extends Phaser.Scene {
       this.cats.push(npc);
     }
 
-    // Signs / Mahala notes
+    // Signs / Ancient inscriptions
     for (const s of def.signs ?? []) {
       const sx = (s.tx + 0.5) * TILE_SIZE;
       const sy = (s.ty + 0.5) * TILE_SIZE;
@@ -581,7 +581,7 @@ export class PlayScene extends Phaser.Scene {
       }
       updateCatNpcs(this.cats, this.player.sprite.x, this.player.sprite.y, true, false);
       this.updateNotes(true, false);
-      this.updateMahalaAssembly(true, false);
+      this.updateRitualAssembly(true, false);
       GAME_EVENTS.emit("interactHint", false);
       return;
     }
@@ -595,8 +595,8 @@ export class PlayScene extends Phaser.Scene {
     );
     const nearNote = this.updateNotes(false, interactPressed);
     const nearLever = this.checkNearbyLevers(interactPressed);
-    const nearMahala = this.updateMahalaAssembly(false, interactPressed);
-    GAME_EVENTS.emit("interactHint", nearCat || nearNote || nearLever || nearMahala);
+    const nearRitual = this.updateRitualAssembly(false, interactPressed);
+    GAME_EVENTS.emit("interactHint", nearCat || nearNote || nearLever || nearRitual);
   }
 
   private spawnEnemyProjectile(enemy: EnemyConfig, targetX: number, targetY: number): void {
@@ -821,27 +821,30 @@ export class PlayScene extends Phaser.Scene {
     }
   }
 
-  private updateMahalaAssembly(dialogueOpen: boolean, interactPressed: boolean): boolean {
-    if (!this.mahalaNpc || !this.level.assemblyCamp) return false;
+  private updateRitualAssembly(dialogueOpen: boolean, interactPressed: boolean): boolean {
+    if (!this.ritualNpc || !this.level.assemblyCamp) return false;
     const dist = Phaser.Math.Distance.Between(
       this.player.sprite.x,
       this.player.sprite.y,
-      this.mahalaNpc.sprite.x,
-      this.mahalaNpc.sprite.y
+      this.ritualNpc.sprite.x,
+      this.ritualNpc.sprite.y
     );
     const inRange = dist < 76 && !this.assemblyDone;
-    this.mahalaNpc.prompt.setVisible(!dialogueOpen && inRange);
+    this.ritualNpc.prompt.setVisible(!dialogueOpen && inRange);
 
     if (!dialogueOpen && inRange && interactPressed) {
       this.assemblyDone = true;
-      this.mahalaNpc.prompt.setVisible(false);
+      this.ritualNpc.prompt.setVisible(false);
+      sfx.meow();
       sfx.victory();
+      gameState.unlockCompanion("pantalones");
+      gameState.incrementCatsPetted();
       this.cameras.main.flash(320, 255, 220, 120);
       gameState.assembleOffering();
 
       // Spawn glowing assembled Corazón del Valle over campfire
       const heartFx = this.add
-        .image(this.mahalaNpc.sprite.x - 36, this.mahalaNpc.sprite.y - 26, "offering_heart")
+        .image(this.ritualNpc.sprite.x - 36, this.ritualNpc.sprite.y - 26, "offering_heart")
         .setDepth(15);
       this.tweens.add({
         targets: heartFx,

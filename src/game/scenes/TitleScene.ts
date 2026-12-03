@@ -13,24 +13,21 @@ export class TitleScene extends Phaser.Scene {
 
     this.cameras.main.setBackgroundColor("#101322");
 
-    // Decorative characters preview: Chei, all 4 real cats, and Mahala
-    const chei = this.add.sprite(cx - 120, cy - 88, "indy", 0).setScale(1.8);
+    // Decorative characters preview: Chei and all 4 real cats
+    const chei = this.add.sprite(cx - 102, cy - 88, "indy", 0).setScale(1.85);
     chei.play("indy-walk");
 
-    const ikki = this.add.sprite(cx - 64, cy - 84, "cat_ikki", 0).setScale(1.5);
+    const ikki = this.add.sprite(cx - 42, cy - 84, "cat_ikki", 0).setScale(1.55);
     ikki.play("cat-ikki-idle");
 
-    const jinora = this.add.sprite(cx - 22, cy - 84, "cat_jinora", 0).setScale(1.5);
+    const jinora = this.add.sprite(cx + 8, cy - 84, "cat_jinora", 0).setScale(1.55);
     jinora.play("cat-jinora-idle");
 
-    const meelo = this.add.sprite(cx + 22, cy - 84, "cat_meelo", 0).setScale(1.5);
+    const meelo = this.add.sprite(cx + 58, cy - 84, "cat_meelo", 0).setScale(1.55);
     meelo.play("cat-meelo-idle");
 
-    const pantalones = this.add.sprite(cx + 64, cy - 84, "cat_pantalones", 0).setScale(1.5);
+    const pantalones = this.add.sprite(cx + 108, cy - 84, "cat_pantalones", 0).setScale(1.55);
     pantalones.play("cat-pantalones-idle");
-
-    const mahala = this.add.sprite(cx + 120, cy - 88, "mahala", 0).setScale(1.8);
-    mahala.play("mahala-idle");
 
     this.add
       .text(cx, cy - 26, "CHEI'S ADVENTURE", {
@@ -53,7 +50,7 @@ export class TitleScene extends Phaser.Scene {
       .text(
         cx,
         cy + 58,
-        "Recupera la reliquia sellada con ayuda de Ikki, Jinora,\nMeelo y Pantalones, y llévala a salvo con Mahala.",
+        "Recupera los tres fragmentos de la ofrenda junto a Ikki,\nJinora, Meelo y Pantalones para restaurar el valle.",
         {
           fontFamily: "Trebuchet MS, sans-serif",
           fontSize: "14px",

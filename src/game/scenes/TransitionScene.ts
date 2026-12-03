@@ -42,7 +42,7 @@ export class TransitionScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
-    // Mahala story note card
+    // Explorer logbook card
     const noteBox = this.add.graphics();
     noteBox.fillStyle(0x181d33, 0.95);
     noteBox.lineStyle(2, 0x4de3c8, 0.9);
@@ -53,7 +53,7 @@ export class TransitionScene extends Phaser.Scene {
       .image(88, 141, levelDef.transitionNote.portraitKey)
       .setDisplaySize(84, 84);
 
-    this.add.text(146, 94, `${levelDef.transitionNote.speaker} · Nota de viaje`, {
+    this.add.text(146, 94, levelDef.transitionNote.speaker, {
       fontFamily: "Trebuchet MS, sans-serif",
       fontSize: "13px",
       fontStyle: "bold",
