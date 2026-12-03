@@ -5,8 +5,8 @@ import { Player } from "./Player";
 
 export interface CompanionSkillContext {
   player: Player;
-  stunNearbyEnemies: (x: number, y: number, radius: number, durationMs: number) => void;
-  revealNearestSecret: (fromX: number, fromY: number) => void;
+  stunNearbyEnemies: (x: number, y: number, radius: number, durationMs: number) => number;
+  revealNearestSecret: (fromX: number, fromY: number) => boolean;
 }
 
 const COOLDOWNS_MS: Record<CatId, number> = {
@@ -66,25 +66,40 @@ export class Companion {
       return false;
     }
 
-    this.cooldownMs = this.maxCooldownMs;
-    sfx.skill();
-
     if (this.id === "ikki") {
+      this.cooldownMs = this.maxCooldownMs;
+      sfx.skill();
       ctx.player.grantSpeedBoost(2500);
-      this.pulseRing(0xf5c542, 48);
+      this.pulseRing(this.sprite.x, this.sprite.y, 0xf5c542, 48);
       this.showFloatingToast("¡Impulso!");
     } else if (this.id === "jinora") {
-      ctx.revealNearestSecret(ctx.player.sprite.x, ctx.player.sprite.y);
-      this.pulseRing(0x4de3c8, 72);
+      const found = ctx.revealNearestSecret(ctx.player.sprite.x, ctx.player.sprite.y);
+      if (!found) {
+        this.showFloatingToast("Nada oculto cerca");
+        return false;
+      }
+      this.cooldownMs = this.maxCooldownMs;
+      sfx.skill();
+      this.pulseRing(this.sprite.x, this.sprite.y, 0x4de3c8, 72);
       this.showFloatingToast("¡Ojo de Cazadora!");
     } else if (this.id === "meelo") {
-      ctx.stunNearbyEnemies(ctx.player.sprite.x, ctx.player.sprite.y, 120, 1800);
-      this.pulseRing(0x63b3ed, 120);
-      this.showFloatingToast("¡Maullido Guardián!");
+      const px = ctx.player.sprite.x;
+      const py = ctx.player.sprite.y;
+      const stunCount = ctx.stunNearbyEnemies(px, py, 130, 2200);
+      this.cooldownMs = this.maxCooldownMs;
+      sfx.skill();
+      this.pulseRing(px, py, 0x63b3ed, 130);
+      this.pulseRing(this.sprite.x, this.sprite.y, 0x63b3ed, 44);
+      this.showFloatingToast(stunCount > 0 ? "¡Aturdidos!" : "¡Maullido Guardián!");
     } else if (this.id === "pantalones") {
+      if (!gameState.healUnits(2)) {
+        this.showFloatingToast("Vida al máximo");
+        return false;
+      }
       this.healUsesRemaining -= 1;
-      gameState.healUnits(2); // +1/3 heart
-      this.pulseRing(0x59e385, 56);
+      this.cooldownMs = this.maxCooldownMs;
+      sfx.skill();
+      this.pulseRing(this.sprite.x, this.sprite.y, 0x59e385, 56);
       this.showFloatingToast("¡Aura Serena!");
     }
 
@@ -101,9 +116,9 @@ export class Companion {
     });
   }
 
-  private pulseRing(color: number, maxRadius: number): void {
+  private pulseRing(x: number, y: number, color: number, maxRadius: number): void {
     const ring = this.scene.add
-      .circle(this.sprite.x, this.sprite.y, 12, color, 0.25)
+      .circle(x, y, 12, color, 0.25)
       .setStrokeStyle(2, color, 0.9)
       .setDepth(15);
 

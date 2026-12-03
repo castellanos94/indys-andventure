@@ -13,6 +13,7 @@ interface MovementKeys {
   d: Phaser.Input.Keyboard.Key;
   shift: Phaser.Input.Keyboard.Key;
   j: Phaser.Input.Keyboard.Key;
+  space: Phaser.Input.Keyboard.Key;
 }
 
 export interface AttackStrike {
@@ -62,6 +63,7 @@ export class Player {
       d: kb.addKey(Phaser.Input.Keyboard.KeyCodes.D),
       shift: kb.addKey(Phaser.Input.Keyboard.KeyCodes.SHIFT),
       j: kb.addKey(Phaser.Input.Keyboard.KeyCodes.J),
+      space: kb.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE),
     };
   }
 
@@ -130,7 +132,9 @@ export class Player {
     }
 
     const attackPressed =
-      Phaser.Input.Keyboard.JustDown(this.keys.j) || virtualInput.consumeAttack();
+      Phaser.Input.Keyboard.JustDown(this.keys.j) ||
+      Phaser.Input.Keyboard.JustDown(this.keys.space) ||
+      virtualInput.consumeAttack();
     if (attackPressed && this.attackCooldown <= 0 && onAttack) {
       this.performAttack(onAttack);
     }

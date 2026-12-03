@@ -312,7 +312,8 @@ class GameStateStore {
   unlockCompanion(cat: CatId): void {
     if (!this.state.unlockedCompanions.includes(cat)) {
       this.state.unlockedCompanions = [...this.state.unlockedCompanions, cat];
-      if (!this.state.activeCompanion) {
+      // Activate immediately from Level 2+; during Level 1 the player picks their companion in TransitionScene
+      if (!this.state.activeCompanion && this.state.level >= 2) {
         this.state.activeCompanion = cat;
       }
       this.emit();

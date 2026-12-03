@@ -29,7 +29,10 @@ export interface EnemyConfig {
   shieldedFront: boolean;
   facingX: number;
   fireCooldownMs: number;
-  pausedUntil: number;
+  stunTimerMs: number;
+  knockbackTimerMs: number;
+  recoverTimerMs: number;
+  hitFlashTimerMs: number;
   bossPhaseState?: "patrol" | "windup" | "charge" | "stunned";
   bossTimerMs?: number;
   chargeVx?: number;
@@ -225,7 +228,10 @@ export function spawnEnemy(
     shieldedFront: kind === "rune_armor",
     facingX: speed < 0 ? -1 : 1,
     fireCooldownMs: 1400 + Math.floor(Math.random() * 900),
-    pausedUntil: 0,
+    stunTimerMs: 0,
+    knockbackTimerMs: 0,
+    recoverTimerMs: 0,
+    hitFlashTimerMs: 0,
     bossPhaseState: kind === "ancient_golem" ? "patrol" : undefined,
     bossTimerMs: kind === "ancient_golem" ? 2000 : undefined,
   };
@@ -237,24 +243,54 @@ export function updateEnemyBehavior(
   targetY: number,
   paused: boolean,
   deltaMs: number,
-  nowMs: number,
   onShoot?: (enemy: EnemyConfig, targetX: number, targetY: number) => void,
   onGolemCrash?: (enemy: EnemyConfig) => void
 ): void {
   for (const enemy of enemies) {
     if (!enemy.sprite.active) continue;
     const body = enemy.sprite.body as Phaser.Physics.Arcade.Body;
-    if (paused || (enemy.pausedUntil > 0 && nowMs < enemy.pausedUntil)) {
-      if (enemy.pausedUntil > 0 && nowMs < enemy.pausedUntil && !paused) {
-        enemy.sprite.setTint(0x7cc4ff);
-      } else {
-        body.setVelocity(0, 0);
-      }
+    if (paused) {
+      body.setVelocity(0, 0);
       continue;
+    }
+
+    if (enemy.hitFlashTimerMs > 0) {
+      enemy.hitFlashTimerMs = Math.max(0, enemy.hitFlashTimerMs - deltaMs);
+    }
+    if (enemy.knockbackTimerMs > 0) {
+      enemy.knockbackTimerMs = Math.max(0, enemy.knockbackTimerMs - deltaMs);
     }
 
     if (enemy.kind === "ancient_golem") {
       updateAncientGolem(enemy, body, targetX, targetY, deltaMs, onGolemCrash);
+      continue;
+    }
+
+    // Incapacitating stun (e.g. Meelo's Maullido Guardián): brief knockback, then freeze in place
+    if (enemy.stunTimerMs > 0) {
+      enemy.stunTimerMs = Math.max(0, enemy.stunTimerMs - deltaMs);
+      if (enemy.knockbackTimerMs <= 0) {
+        body.setVelocity(0, 0);
+      }
+      if (enemy.hitFlashTimerMs > 0) {
+        enemy.sprite.setTint(0xffffff);
+      } else {
+        enemy.sprite.setTint(Math.floor(enemy.stunTimerMs / 110) % 2 === 0 ? 0x7cc4ff : 0x4de3c8);
+      }
+      continue;
+    }
+
+    // Brief post-hit / knockback recovery without disabling contact rules permanently
+    if (enemy.recoverTimerMs > 0) {
+      enemy.recoverTimerMs = Math.max(0, enemy.recoverTimerMs - deltaMs);
+      if (enemy.knockbackTimerMs <= 0) {
+        body.setVelocity(0, 0);
+      }
+      if (enemy.hitFlashTimerMs > 0) {
+        enemy.sprite.setTint(0xffffff);
+      } else {
+        enemy.sprite.clearTint();
+      }
       continue;
     }
 
@@ -351,6 +387,7 @@ function updateAncientGolem(
       body.setVelocity(0, 0);
       enemy.bossPhaseState = "stunned";
       enemy.bossTimerMs = 2700;
+      enemy.stunTimerMs = 2700;
       enemy.sprite.setTint(0x4de3c8);
       if (onGolemCrash) onGolemCrash(enemy);
     } else if (enemy.bossTimerMs <= 0) {
@@ -359,11 +396,21 @@ function updateAncientGolem(
     }
   } else if (enemy.bossPhaseState === "stunned") {
     body.setVelocity(0, 0);
-    enemy.sprite.setTint(Math.floor(enemy.bossTimerMs / 100) % 2 === 0 ? 0x4de3c8 : 0xffe066);
+    enemy.stunTimerMs = Math.max(0, enemy.bossTimerMs);
+    if (enemy.hitFlashTimerMs > 0) {
+      enemy.sprite.setTint(0xffffff);
+    } else {
+      enemy.sprite.setTint(Math.floor(enemy.bossTimerMs / 100) % 2 === 0 ? 0x4de3c8 : 0xffe066);
+    }
     if (enemy.bossTimerMs <= 0) {
+      enemy.stunTimerMs = 0;
       enemy.bossPhaseState = "patrol";
       enemy.bossTimerMs = phase2 ? 1500 : 2000;
     }
+  }
+
+  if (enemy.bossPhaseState !== "stunned" && enemy.hitFlashTimerMs > 0) {
+    enemy.sprite.setTint(0xffffff);
   }
 
   if (body.velocity.x < -5) enemy.sprite.setFlipX(true);

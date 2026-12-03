@@ -10,6 +10,18 @@ export const LEVEL_DEFINITIONS: Record<number, LevelDefinition> = {
     title: "1. Cámara de Entrada",
     biome: "dungeon",
     initialObjective: "Habla con tus gatos en el Patio de Acceso [E]",
+    introDialogue: [
+      {
+        speaker: "Chei",
+        portraitKey: "portrait_chei",
+        text: "¡Listos para explorar las Ruinas del Sello! Aquí debemos buscar a los gatos y recuperar las 3 piezas del Corazón del Valle.",
+      },
+      {
+        speaker: "Guía de Aventura",
+        portraitKey: "portrait_chei",
+        text: "Controles: muévete con [WASD / Flechas], ataca con [J], [Espacio] o Clic izquierdo, esquiva con Dash [Shift] e interactúa con [E].",
+      },
+    ],
     map: [
       "##########################################", // 0
       "##########################################", // 1
@@ -52,7 +64,7 @@ export const LEVEL_DEFINITIONS: Record<number, LevelDefinition> = {
           {
             speaker: "Ikki",
             portraitKey: "portrait_ikki",
-            text: "¡Miau! Por fin llegas, Chei. Estas ruinas son antiguas, así que prueba moverte con calma [WASD/Flechas], usa tu Dash [Shift] o ataca con [J].",
+            text: "¡Miau! Por fin llegas, Chei. Muévete con [WASD/Flechas], esquiva con Dash [Shift] y ataca con [J], [Espacio] o Clic izquierdo.",
           },
           {
             speaker: "Ikki",
@@ -64,7 +76,7 @@ export const LEVEL_DEFINITIONS: Record<number, LevelDefinition> = {
           {
             speaker: "Ikki",
             portraitKey: "portrait_ikki",
-            text: "¡Prrrr! Puedes romper las vasijas de la siguiente sala con tu ataque [J] o haciendo Dash [Shift].",
+            text: "¡Prrrr! Puedes romper las vasijas de la siguiente sala atacando con [J / Espacio / Clic] o haciendo Dash [Shift].",
           },
         ],
       },
@@ -107,7 +119,7 @@ export const LEVEL_DEFINITIONS: Record<number, LevelDefinition> = {
           {
             speaker: "Meelo",
             portraitKey: "portrait_meelo",
-            text: "Mantén la distancia, golpéalos con [J] o esquívalos con [Shift]. Sus saltos duelen poco, pero si te rodean te agotarán rápido.",
+            text: "Mantén la distancia, golpéalos con tu ataque ([J], [Espacio] o Clic) o esquívalos con [Shift]. Sus saltos duelen poco, pero si te rodean te agotarán rápido.",
           },
         ],
         repeatDialogue: [

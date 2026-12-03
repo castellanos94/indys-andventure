@@ -172,7 +172,7 @@ export class TitleScene extends Phaser.Scene {
       .text(
         cx,
         cy + 202,
-        "Mover: WASD/Flechas · Dash: Shift · Atacar: J · Compañero: Q · Hablar: E",
+        "Mover: WASD/Flechas · Atacar: J / Espacio / Clic · Dash: Shift · Compañero: Q · Hablar: E",
         {
           fontFamily: "Trebuchet MS, sans-serif",
           fontSize: "11px",

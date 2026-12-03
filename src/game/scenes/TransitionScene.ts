@@ -88,6 +88,9 @@ export class TransitionScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     const unlocked = snap.unlockedCompanions;
+    if (!snap.activeCompanion && unlocked.length > 0) {
+      gameState.setActiveCompanion(unlocked[0]);
+    }
     const cardW = 128;
     const gap = 14;
     const totalW = unlocked.length * cardW + Math.max(0, unlocked.length - 1) * gap;
@@ -176,9 +179,9 @@ export class TransitionScene extends Phaser.Scene {
 
     if (active) {
       const meta = COMPANION_CATALOG[active];
-      this.skillBanner.setText(`${meta.name} — ${meta.skillName}: ${meta.skillSummary}`);
+      this.skillBanner.setText(`${meta.name} — ${meta.skillName} [Q]: ${meta.skillSummary}`);
     } else {
-      this.skillBanner.setText("Toca un gato para seleccionarlo como compañero");
+      this.skillBanner.setText("Toca un gato para seleccionarlo como compañero [Q]");
     }
   }
 }

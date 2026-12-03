@@ -603,16 +603,15 @@ export class PlayScene extends Phaser.Scene {
     });
   }
 
-  update(time: number, delta: number): void {
+  update(_time: number, delta: number): void {
     const blocked = this.dialogue.isOpen || this.transitioning;
-    this.player.update(delta, !blocked, (strike) => this.handlePlayerAttack(strike, time));
+    this.player.update(delta, !blocked, (strike) => this.handlePlayerAttack(strike));
     updateEnemyBehavior(
       this.enemies,
       this.player.sprite.x,
       this.player.sprite.y,
       blocked,
       delta,
-      time,
       (enemy, tx, ty) => this.spawnEnemyProjectile(enemy, tx, ty),
       (enemy) => this.handleGolemCrash(enemy)
     );
@@ -633,7 +632,7 @@ export class PlayScene extends Phaser.Scene {
       if (skillPressed && this.companion) {
         this.companion.tryUseSkill({
           player: this.player,
-          stunNearbyEnemies: (x, y, r, dur) => this.stunNearbyEnemies(x, y, r, dur, time),
+          stunNearbyEnemies: (x, y, r, dur) => this.stunNearbyEnemies(x, y, r, dur),
           revealNearestSecret: (x, y) => this.revealNearestSecret(x, y),
         });
       }
@@ -736,7 +735,7 @@ export class PlayScene extends Phaser.Scene {
     }
   }
 
-  private handlePlayerAttack(strike: AttackStrike, nowMs: number): void {
+  private handlePlayerAttack(strike: AttackStrike): void {
     // Smash jars within strike radius
     this.jarsGroup.children.each((child) => {
       const jar = child as Phaser.Physics.Arcade.Sprite;
@@ -794,7 +793,7 @@ export class PlayScene extends Phaser.Scene {
       if (dist > hitDist) continue;
 
       // Ancient Golem only takes damage while stunned (pillar crash or Meelo stun)
-      const isStunned = enemy.pausedUntil > nowMs || enemy.bossPhaseState === "stunned";
+      const isStunned = enemy.stunTimerMs > 0 || enemy.bossPhaseState === "stunned";
       if (enemy.kind === "ancient_golem" && !isStunned) {
         sfx.clang();
         this.showPopupText(enemy.sprite.x, enemy.sprite.y - 18, "¡Hazlo chocar contra un pilar!");
@@ -817,8 +816,11 @@ export class PlayScene extends Phaser.Scene {
       if (enemy.isBoss) {
         this.updateBossBar(enemy);
       }
+      enemy.hitFlashTimerMs = 110;
       if (enemy.kind !== "ancient_golem") {
-        enemy.pausedUntil = nowMs + 280;
+        // Keep any active stun intact; only apply a brief knockback/recovery
+        enemy.recoverTimerMs = Math.max(enemy.recoverTimerMs, 260);
+        enemy.knockbackTimerMs = isStunned ? 85 : 135;
       }
       const pushAngle = Phaser.Math.Angle.Between(
         this.player.sprite.x,
@@ -828,12 +830,10 @@ export class PlayScene extends Phaser.Scene {
       );
       const body = enemy.sprite.body as Phaser.Physics.Arcade.Body;
       if (!enemy.isStationary && enemy.kind !== "ancient_golem") {
-        body.setVelocity(Math.cos(pushAngle) * 190, Math.sin(pushAngle) * 190);
+        const kbSpeed = isStunned ? 95 : 190;
+        body.setVelocity(Math.cos(pushAngle) * kbSpeed, Math.sin(pushAngle) * kbSpeed);
       }
       enemy.sprite.setTint(0xffffff);
-      this.time.delayedCall(120, () => {
-        if (enemy.sprite.active) enemy.sprite.clearTint();
-      });
 
       if (enemy.hp <= 0) {
         this.defeatEnemy(enemy);
@@ -1077,24 +1077,49 @@ export class PlayScene extends Phaser.Scene {
     x: number,
     y: number,
     radius: number,
-    durationMs: number,
-    nowMs: number
-  ): void {
+    durationMs: number
+  ): number {
+    let stunnedCount = 0;
+
+    // Clear enemy projectiles caught inside Meelo's protective wave
+    this.projectiles.children.each((child) => {
+      const proj = child as Phaser.Physics.Arcade.Sprite;
+      if (proj.active && Phaser.Math.Distance.Between(x, y, proj.x, proj.y) <= radius) {
+        proj.destroy();
+      }
+      return true;
+    });
+
     for (const enemy of this.enemies) {
       if (!enemy.sprite.active) continue;
       const dist = Phaser.Math.Distance.Between(x, y, enemy.sprite.x, enemy.sprite.y);
       if (dist <= radius) {
-        enemy.pausedUntil = nowMs + durationMs;
-        if (!enemy.isStationary) {
-          const angle = Phaser.Math.Angle.Between(x, y, enemy.sprite.x, enemy.sprite.y);
-          const body = enemy.sprite.body as Phaser.Physics.Arcade.Body;
-          body.setVelocity(Math.cos(angle) * 200, Math.sin(angle) * 200);
+        stunnedCount += 1;
+        const body = enemy.sprite.body as Phaser.Physics.Arcade.Body;
+        if (enemy.kind === "ancient_golem") {
+          enemy.bossPhaseState = "stunned";
+          enemy.stunTimerMs = Math.max(enemy.stunTimerMs, durationMs);
+          enemy.bossTimerMs = Math.max(enemy.bossTimerMs ?? 0, durationMs);
+          body.setVelocity(0, 0);
+          this.showPopupText(enemy.sprite.x, enemy.sprite.y - 24, "¡Gólem aturdido!");
+        } else {
+          enemy.stunTimerMs = Math.max(enemy.stunTimerMs, durationMs);
+          enemy.knockbackTimerMs = enemy.isStationary ? 0 : 120;
+          if (!enemy.isStationary) {
+            const angle = Phaser.Math.Angle.Between(x, y, enemy.sprite.x, enemy.sprite.y);
+            body.setVelocity(Math.cos(angle) * 190, Math.sin(angle) * 190);
+          } else {
+            body.setVelocity(0, 0);
+          }
+          this.showPopupText(enemy.sprite.x, enemy.sprite.y - 16, "¡Aturdido!");
         }
       }
     }
+
+    return stunnedCount;
   }
 
-  private revealNearestSecret(fromX: number, fromY: number): void {
+  private revealNearestSecret(fromX: number, fromY: number): boolean {
     const candidates: Array<{ x: number; y: number; label: string }> = [];
 
     if (this.keySprite && this.keySprite.active) {
@@ -1102,6 +1127,9 @@ export class PlayScene extends Phaser.Scene {
     }
     if (this.pieceSprite && this.pieceSprite.active) {
       candidates.push({ x: this.pieceSprite.x, y: this.pieceSprite.y, label: "✦ Pieza" });
+    }
+    for (const pl of this.plates) {
+      if (!pl.pressed) candidates.push({ x: pl.sprite.x, y: pl.sprite.y, label: "✦ Placa" });
     }
     for (const cr of this.crystals) {
       if (!cr.lit) candidates.push({ x: cr.sprite.x, y: cr.sprite.y, label: "✦ Cristal" });
@@ -1121,7 +1149,7 @@ export class PlayScene extends Phaser.Scene {
       return true;
     });
 
-    if (candidates.length === 0) return;
+    if (candidates.length === 0) return false;
 
     candidates.sort(
       (a, b) =>
@@ -1132,6 +1160,7 @@ export class PlayScene extends Phaser.Scene {
     this.secretTarget.set(nearest.x, nearest.y);
     this.secretCompass.setText(nearest.label);
     this.secretCompassTimer = 4000;
+    return true;
   }
 
   private updateSecretCompass(deltaMs: number): void {
@@ -1328,9 +1357,19 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private handleEnemyHit(enemy: EnemyConfig): void {
-    if (this.player.isInvulnerable || this.dialogue.isOpen || this.transitioning) return;
+    if (
+      this.player.isInvulnerable ||
+      this.dialogue.isOpen ||
+      this.transitioning ||
+      enemy.stunTimerMs > 0 ||
+      enemy.bossPhaseState === "stunned"
+    ) {
+      return;
+    }
 
-    enemy.pausedUntil = this.time.now + 850;
+    if (enemy.kind !== "ancient_golem") {
+      enemy.recoverTimerMs = Math.max(enemy.recoverTimerMs, 600);
+    }
     this.damagePlayer(enemy.sprite.x, enemy.sprite.y, enemy.damage);
   }
 
