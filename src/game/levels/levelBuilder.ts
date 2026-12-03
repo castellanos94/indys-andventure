@@ -12,6 +12,7 @@ export interface EnemyConfig {
   speed: number;
   aggroRadius: number;
   damage: number;
+  pausedUntil: number;
 }
 
 export interface TileMapBuildResult {
@@ -90,18 +91,19 @@ export function spawnEnemy(
   }
 
   const damage = kind === "slime" ? DAMAGE_SLIME : DAMAGE_TROLL;
-  return { kind, sprite, patrolAxis, speed: Math.abs(speed), aggroRadius, damage };
+  return { kind, sprite, patrolAxis, speed: Math.abs(speed), aggroRadius, damage, pausedUntil: 0 };
 }
 
 export function updateEnemyBehavior(
   enemies: EnemyConfig[],
   targetX: number,
   targetY: number,
-  paused: boolean
+  paused: boolean,
+  nowMs = 0
 ): void {
   for (const enemy of enemies) {
     const body = enemy.sprite.body as Phaser.Physics.Arcade.Body;
-    if (paused) {
+    if (paused || (enemy.pausedUntil > 0 && nowMs < enemy.pausedUntil)) {
       body.setVelocity(0, 0);
       continue;
     }
@@ -110,7 +112,7 @@ export function updateEnemyBehavior(
       const dist = Phaser.Math.Distance.Between(enemy.sprite.x, enemy.sprite.y, targetX, targetY);
       if (dist <= enemy.aggroRadius) {
         const angle = Phaser.Math.Angle.Between(enemy.sprite.x, enemy.sprite.y, targetX, targetY);
-        const chaseSpeed = enemy.speed * 1.35;
+        const chaseSpeed = enemy.speed * 1.12;
         body.setVelocity(Math.cos(angle) * chaseSpeed, Math.sin(angle) * chaseSpeed);
         enemy.sprite.setTint(0xffb3b3);
       } else {

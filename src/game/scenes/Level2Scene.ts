@@ -117,16 +117,16 @@ export class Level2Scene extends Phaser.Scene {
       )
     );
 
-    // Stone Trolls (with aggro radius so they chase if Chei gets close!)
-    this.enemies.push(spawnEnemy(this, 10 * TILE_SIZE, 12.5 * TILE_SIZE, "troll", "x", 85, 135));
-    this.enemies.push(spawnEnemy(this, 14 * TILE_SIZE, 7.5 * TILE_SIZE, "troll", "x", -95, 145));
-    this.enemies.push(spawnEnemy(this, 18 * TILE_SIZE, 10.5 * TILE_SIZE, "troll", "y", 90, 140));
-    this.enemies.push(spawnEnemy(this, 12 * TILE_SIZE, 4.5 * TILE_SIZE, "troll", "x", 100, 150));
+    // Stone Trolls (balanced aggro radius and speed for PC & mobile)
+    this.enemies.push(spawnEnemy(this, 10 * TILE_SIZE, 12.5 * TILE_SIZE, "troll", "x", 65, 92));
+    this.enemies.push(spawnEnemy(this, 14 * TILE_SIZE, 7.5 * TILE_SIZE, "troll", "x", -70, 96));
+    this.enemies.push(spawnEnemy(this, 18 * TILE_SIZE, 10.5 * TILE_SIZE, "troll", "y", 68, 92));
+    this.enemies.push(spawnEnemy(this, 12 * TILE_SIZE, 4.5 * TILE_SIZE, "troll", "x", 72, 98));
 
     for (const e of this.enemies) {
       this.physics.add.collider(e.sprite, walls);
       this.physics.add.overlap(this.player.sprite, e.sprite, () => {
-        this.handleEnemyHit(e.sprite.x, e.sprite.y, e.damage);
+        this.handleEnemyHit(e);
       });
     }
 
@@ -180,10 +180,10 @@ export class Level2Scene extends Phaser.Scene {
     this.spaceKey = kb.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
   }
 
-  update(_time: number, delta: number): void {
+  update(time: number, delta: number): void {
     const blocked = this.dialogue.isOpen || this.transitioning;
     this.player.update(delta, !blocked);
-    updateEnemyBehavior(this.enemies, this.player.sprite.x, this.player.sprite.y, blocked);
+    updateEnemyBehavior(this.enemies, this.player.sprite.x, this.player.sprite.y, blocked, time);
 
     const interactPressed =
       Phaser.Input.Keyboard.JustDown(this.interactKey) || virtualInput.consumeInteract();
@@ -229,10 +229,11 @@ export class Level2Scene extends Phaser.Scene {
     ]);
   }
 
-  private handleEnemyHit(enemyX: number, enemyY: number, damageUnits: number): void {
+  private handleEnemyHit(enemy: EnemyConfig): void {
     if (this.player.isInvulnerable || this.dialogue.isOpen || this.transitioning) return;
 
-    applyEnemyContactDamage(this, this.player, enemyX, enemyY, damageUnits, () => {
+    enemy.pausedUntil = this.time.now + 850;
+    applyEnemyContactDamage(this, this.player, enemy.sprite.x, enemy.sprite.y, enemy.damage, () => {
       this.transitioning = true;
       this.player.stop();
       this.cameras.main.fadeOut(400, 15, 5, 8);

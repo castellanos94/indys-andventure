@@ -65,7 +65,7 @@ export class Player {
   }
 
   applyDamage(fromX: number, fromY: number): void {
-    this.invulnTimer = 950;
+    this.invulnTimer = 1200;
     this.knockbackTimer = 170;
 
     const dir = new Phaser.Math.Vector2(this.sprite.x - fromX, this.sprite.y - fromY);
