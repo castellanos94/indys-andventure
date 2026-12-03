@@ -927,7 +927,7 @@ export const LEVEL_DEFINITIONS: Record<number, LevelDefinition> = {
 
   9: {
     id: 9,
-    nextLevelId: null, // Sprint 4 adds Level 10 Final Boss!
+    nextLevelId: 10,
     chapterLabel: "Capítulo 3: Las Catacumbas Rúnicas",
     title: "9. Antecámara Sellada",
     biome: "catacombs",
@@ -1082,6 +1082,104 @@ export const LEVEL_DEFINITIONS: Record<number, LevelDefinition> = {
       speaker: "Bitácora de Chei",
       portraitKey: "portrait_chei",
       text: "Ikki, Jinora, Meelo, Pantalones y yo estamos frente al Altar del Guardián. Solo falta derrotar al Gólem Ancestral y depositar el Corazón del Valle.",
+    },
+  },
+
+  // ===================== CAPÍTULO 4: EL ALTAR DEL GUARDIÁN =====================
+
+  10: {
+    id: 10,
+    nextLevelId: null,
+    chapterLabel: "Capítulo 4: El Altar del Guardián",
+    title: "10. Arena del Gólem Ancestral",
+    biome: "catacombs",
+    floorTint: 0xffe8cc,
+    wallTint: 0xd9c2a3,
+    initialObjective: "¡Haz que el Gólem choque contra un pilar para aturdirlo y ataca con [J]!",
+    // 34 columns x 26 rows
+    map: [
+      "##################################", // 0
+      "##################################", // 1
+      "#................................#", // 2
+      "#................................#", // 3
+      "#................................#", // 4
+      "#................................#", // 5
+      "#................................#", // 6
+      "#......###..............###......#", // 7
+      "#......###..............###......#", // 8
+      "#......###..............###......#", // 9
+      "#................................#", // 10
+      "#................................#", // 11
+      "#................................#", // 12
+      "#................................#", // 13
+      "#................................#", // 14
+      "#................................#", // 15
+      "#......###..............###......#", // 16
+      "#......###..............###......#", // 17
+      "#......###..............###......#", // 18
+      "#................................#", // 19
+      "#................................#", // 20
+      "#................................#", // 21
+      "#................................#", // 22
+      "#................................#", // 23
+      "#................................#", // 24
+      "##################################", // 25
+    ],
+    playerSpawn: { tx: 17, ty: 22 },
+    cats: [],
+    enemies: [
+      { kind: "ancient_golem", tx: 17, ty: 12, patrolAxis: "x", speed: 75, aggroRadius: 320 },
+    ],
+    jars: [
+      { tx: 3, ty: 4, drop: "mini_heart" },
+      { tx: 30, ty: 4, drop: "mini_heart" },
+      { tx: 3, ty: 22, drop: "mini_heart" },
+      { tx: 30, ty: 22, drop: "mini_heart" },
+    ],
+    torches: [
+      { tx: 12, ty: 3 },
+      { tx: 22, ty: 3 },
+      { tx: 2, ty: 12 },
+      { tx: 31, ty: 12 },
+      { tx: 12, ty: 23 },
+      { tx: 22, ty: 23 },
+    ],
+    finalAltar: {
+      tx: 17,
+      ty: 4,
+      dialogue: [
+        {
+          speaker: "Chei",
+          portraitKey: "portrait_chei",
+          text: "¡El Corazón del Valle está de vuelta en su altar! Siento cómo la energía limpia vuelve a subir hacia la superficie.",
+        },
+        {
+          speaker: "Pantalones",
+          portraitKey: "portrait_pantalones",
+          text: "Las runas responden con calma al fin. El bosque volverá a florecer y los guardianes descansarán en paz.",
+        },
+        {
+          speaker: "Ikki",
+          portraitKey: "portrait_ikki",
+          text: "¡Miau! ¡Lo logramos, Chei! ¡Eso estuvo increíble!",
+        },
+        {
+          speaker: "Jinora",
+          portraitKey: "portrait_jinora",
+          text: "No quedó ni un secreto sin descubrir gracias al equipo.",
+        },
+        {
+          speaker: "Meelo",
+          portraitKey: "portrait_meelo",
+          text: "¡Y si algún día otro peligro amenaza el valle, aquí estaremos listos contigo!",
+        },
+      ],
+    },
+    transitionNote: {
+      heading: "Ofrenda Entregada",
+      speaker: "Bitácora de Chei",
+      portraitKey: "portrait_chei",
+      text: "El valle ha sido restaurado.",
     },
   },
 };

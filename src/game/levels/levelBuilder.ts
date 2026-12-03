@@ -30,6 +30,10 @@ export interface EnemyConfig {
   facingX: number;
   fireCooldownMs: number;
   pausedUntil: number;
+  bossPhaseState?: "patrol" | "windup" | "charge" | "stunned";
+  bossTimerMs?: number;
+  chargeVx?: number;
+  chargeVy?: number;
 }
 
 export interface TileMapBuildResult {
@@ -129,6 +133,7 @@ export function spawnEnemy(
     thorn_spirit: "thorn_spirit",
     rune_armor: "rune_armor",
     rune_skull: "rune_skull",
+    ancient_golem: "ancient_golem",
   };
   const animMap: Record<EnemyKind, string> = {
     slime: "slime-hop",
@@ -138,6 +143,7 @@ export function spawnEnemy(
     thorn_spirit: "thorn-idle",
     rune_armor: "armor-walk",
     rune_skull: "skull-float",
+    ancient_golem: "golem-walk",
   };
   const damageMap: Record<EnemyKind, number> = {
     slime: DAMAGE_SLIME,
@@ -147,6 +153,7 @@ export function spawnEnemy(
     thorn_spirit: DAMAGE_THORN,
     rune_armor: DAMAGE_ARMOR,
     rune_skull: DAMAGE_SKULL,
+    ancient_golem: DAMAGE_TROLL,
   };
   const hpMap: Record<EnemyKind, number> = {
     slime: 2,
@@ -156,6 +163,7 @@ export function spawnEnemy(
     thorn_spirit: 2,
     rune_armor: 4,
     rune_skull: 3,
+    ancient_golem: 12,
   };
 
   const sprite = scene.physics.add.sprite(x, y, textureMap[kind], 0).setDepth(8);
@@ -178,6 +186,11 @@ export function spawnEnemy(
     sprite.setScale(1.25);
     body.setSize(38, 32);
     body.setOffset(5, 12);
+  } else if (kind === "ancient_golem") {
+    sprite.setScale(1.45);
+    sprite.setBounce(0, 0);
+    body.setSize(38, 34);
+    body.setOffset(5, 10);
   } else if (kind === "bat" || kind === "rune_skull") {
     body.setSize(20, 18);
     body.setOffset(6, 7);
@@ -206,13 +219,15 @@ export function spawnEnemy(
     damage: damageMap[kind],
     hp: maxHp,
     maxHp,
-    isBoss: kind === "giant_slime",
+    isBoss: kind === "giant_slime" || kind === "ancient_golem",
     isFlying,
     isStationary,
     shieldedFront: kind === "rune_armor",
     facingX: speed < 0 ? -1 : 1,
     fireCooldownMs: 1400 + Math.floor(Math.random() * 900),
     pausedUntil: 0,
+    bossPhaseState: kind === "ancient_golem" ? "patrol" : undefined,
+    bossTimerMs: kind === "ancient_golem" ? 2000 : undefined,
   };
 }
 
@@ -223,7 +238,8 @@ export function updateEnemyBehavior(
   paused: boolean,
   deltaMs: number,
   nowMs: number,
-  onShoot?: (enemy: EnemyConfig, targetX: number, targetY: number) => void
+  onShoot?: (enemy: EnemyConfig, targetX: number, targetY: number) => void,
+  onGolemCrash?: (enemy: EnemyConfig) => void
 ): void {
   for (const enemy of enemies) {
     if (!enemy.sprite.active) continue;
@@ -234,6 +250,11 @@ export function updateEnemyBehavior(
       } else {
         body.setVelocity(0, 0);
       }
+      continue;
+    }
+
+    if (enemy.kind === "ancient_golem") {
+      updateAncientGolem(enemy, body, targetX, targetY, deltaMs, onGolemCrash);
       continue;
     }
 
@@ -288,6 +309,65 @@ export function updateEnemyBehavior(
       enemy.sprite.setFlipX(false);
     }
   }
+}
+
+function updateAncientGolem(
+  enemy: EnemyConfig,
+  body: Phaser.Physics.Arcade.Body,
+  targetX: number,
+  targetY: number,
+  deltaMs: number,
+  onGolemCrash?: (enemy: EnemyConfig) => void
+): void {
+  const phase2 = enemy.hp <= Math.ceil(enemy.maxHp / 2);
+  enemy.bossTimerMs = (enemy.bossTimerMs ?? 1800) - deltaMs;
+
+  if (enemy.bossPhaseState === "patrol") {
+    const angle = Phaser.Math.Angle.Between(enemy.sprite.x, enemy.sprite.y, targetX, targetY);
+    const spd = phase2 ? 88 : 72;
+    body.setVelocity(Math.cos(angle) * spd, Math.sin(angle) * spd);
+    enemy.sprite.setTint(phase2 ? 0xffb3a7 : 0xffffff);
+    if (enemy.bossTimerMs <= 0) {
+      enemy.bossPhaseState = "windup";
+      enemy.bossTimerMs = phase2 ? 460 : 580;
+    }
+  } else if (enemy.bossPhaseState === "windup") {
+    body.setVelocity(0, 0);
+    enemy.sprite.setTint(0xff922b);
+    if (enemy.bossTimerMs <= 0) {
+      const angle = Phaser.Math.Angle.Between(enemy.sprite.x, enemy.sprite.y, targetX, targetY);
+      const chargeSpeed = phase2 ? 310 : 270;
+      enemy.chargeVx = Math.cos(angle) * chargeSpeed;
+      enemy.chargeVy = Math.sin(angle) * chargeSpeed;
+      enemy.bossPhaseState = "charge";
+      enemy.bossTimerMs = 1150;
+    }
+  } else if (enemy.bossPhaseState === "charge") {
+    body.setVelocity(enemy.chargeVx ?? 0, enemy.chargeVy ?? 0);
+    enemy.sprite.setTint(0xff4d4d);
+
+    const hitObstacle = !body.blocked.none;
+    if (hitObstacle) {
+      body.setVelocity(0, 0);
+      enemy.bossPhaseState = "stunned";
+      enemy.bossTimerMs = 2700;
+      enemy.sprite.setTint(0x4de3c8);
+      if (onGolemCrash) onGolemCrash(enemy);
+    } else if (enemy.bossTimerMs <= 0) {
+      enemy.bossPhaseState = "patrol";
+      enemy.bossTimerMs = phase2 ? 1500 : 2000;
+    }
+  } else if (enemy.bossPhaseState === "stunned") {
+    body.setVelocity(0, 0);
+    enemy.sprite.setTint(Math.floor(enemy.bossTimerMs / 100) % 2 === 0 ? 0x4de3c8 : 0xffe066);
+    if (enemy.bossTimerMs <= 0) {
+      enemy.bossPhaseState = "patrol";
+      enemy.bossTimerMs = phase2 ? 1500 : 2000;
+    }
+  }
+
+  if (body.velocity.x < -5) enemy.sprite.setFlipX(true);
+  else if (body.velocity.x > 5) enemy.sprite.setFlipX(false);
 }
 
 function ensurePatrolVelocity(enemy: EnemyConfig, body: Phaser.Physics.Arcade.Body): void {

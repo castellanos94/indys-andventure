@@ -8,7 +8,8 @@ export type EnemyKind =
   | "troll"
   | "thorn_spirit"
   | "rune_armor"
-  | "rune_skull";
+  | "rune_skull"
+  | "ancient_golem";
 
 export interface CatSpawnDef {
   id: CatId;
@@ -86,7 +87,12 @@ export interface LevelDefinition {
     ty: number;
     dialogue: DialogueLine[];
   };
-  doorPos: {
+  finalAltar?: {
+    tx: number;
+    ty: number;
+    dialogue: DialogueLine[];
+  };
+  doorPos?: {
     tx: number;
     ty: number;
     requiresKey: boolean;

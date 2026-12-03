@@ -73,12 +73,21 @@ export class PlayScene extends Phaser.Scene {
   private water!: Phaser.Physics.Arcade.StaticGroup;
   private bridges!: Phaser.Physics.Arcade.StaticGroup;
 
-  private door!: Phaser.Physics.Arcade.Sprite;
+  private door: Phaser.Physics.Arcade.Sprite | null = null;
   private keySprite: Phaser.Physics.Arcade.Sprite | null = null;
   private pieceSprite: Phaser.Physics.Arcade.Sprite | null = null;
   private pieceBarrier: Phaser.GameObjects.Arc | null = null;
   private ritualNpc: { sprite: Phaser.GameObjects.Sprite; prompt: Phaser.GameObjects.Text } | null =
     null;
+  private finalAltarObj: {
+    sprite: Phaser.GameObjects.Image;
+    barrier: Phaser.GameObjects.Arc | null;
+    prompt: Phaser.GameObjects.Text;
+    delivered: boolean;
+  } | null = null;
+  private bossBarBg: Phaser.GameObjects.Rectangle | null = null;
+  private bossBarFill: Phaser.GameObjects.Rectangle | null = null;
+  private bossLabel: Phaser.GameObjects.Text | null = null;
   private treatSprites: Phaser.Physics.Arcade.Sprite[] = [];
 
   private exitCompass!: Phaser.GameObjects.Text;
@@ -121,10 +130,15 @@ export class PlayScene extends Phaser.Scene {
     this.crystals = [];
     this.spikeSprites = [];
     this.treatSprites = [];
+    this.door = null;
     this.keySprite = null;
     this.pieceSprite = null;
     this.pieceBarrier = null;
     this.ritualNpc = null;
+    this.finalAltarObj = null;
+    this.bossBarBg = null;
+    this.bossBarFill = null;
+    this.bossLabel = null;
     this.companion = null;
     this.secretCompassTimer = 0;
     this.gatesOpened = false;
@@ -396,8 +410,8 @@ export class PlayScene extends Phaser.Scene {
     });
 
     // Enemies
-    const hasBoss = def.enemies.some((e) => e.kind === "giant_slime");
-    this.bossDefeated = !hasBoss;
+    const bossDef = def.enemies.find((e) => e.kind === "giant_slime" || e.kind === "ancient_golem");
+    this.bossDefeated = !bossDef;
 
     for (const eDef of def.enemies) {
       this.registerEnemy(
@@ -408,6 +422,59 @@ export class PlayScene extends Phaser.Scene {
         eDef.speed,
         eDef.aggroRadius ?? 0
       );
+    }
+
+    if (bossDef) {
+      const bw = 220;
+      this.bossBarBg = this.add
+        .rectangle(this.scale.width / 2, 58, bw, 10, 0x0c0e1a, 0.85)
+        .setStrokeStyle(1, 0xf5c542, 0.9)
+        .setScrollFactor(0)
+        .setDepth(90);
+      this.bossBarFill = this.add
+        .rectangle(this.scale.width / 2 - bw / 2 + 1, 58, bw - 2, 8, 0xe84855, 1)
+        .setOrigin(0, 0.5)
+        .setScrollFactor(0)
+        .setDepth(91);
+      this.bossLabel = this.add
+        .text(
+          this.scale.width / 2,
+          70,
+          bossDef.kind === "ancient_golem" ? "Gólem Ancestral" : "Slime Gigante",
+          {
+            fontFamily: "Trebuchet MS, sans-serif",
+            fontSize: "10px",
+            fontStyle: "bold",
+            color: "#f5c542",
+          }
+        )
+        .setOrigin(0.5, 0)
+        .setScrollFactor(0)
+        .setDepth(91);
+    }
+
+    // Final Altar (Level 10)
+    if (def.finalAltar) {
+      const ax = (def.finalAltar.tx + 0.5) * TILE_SIZE;
+      const ay = (def.finalAltar.ty + 0.5) * TILE_SIZE;
+      const sprite = this.add.image(ax, ay, "altar_off").setDepth(6);
+      const barrier = this.add
+        .circle(ax, ay, 30, 0x4de3c8, 0.16)
+        .setStrokeStyle(2, 0x4de3c8, 0.9)
+        .setDepth(8);
+      const prompt = this.add
+        .text(ax, ay - 30, "[E] Depositar Ofrenda", {
+          fontFamily: "Trebuchet MS, sans-serif",
+          fontSize: "11px",
+          fontStyle: "bold",
+          color: "#f5c542",
+          backgroundColor: "#101322cc",
+          padding: { x: 4, y: 2 },
+        })
+        .setOrigin(0.5)
+        .setDepth(12)
+        .setVisible(false);
+      this.finalAltarObj = { sprite, barrier, prompt, delivered: false };
     }
 
     // Offering Piece (if present)
@@ -446,16 +513,18 @@ export class PlayScene extends Phaser.Scene {
       });
     }
 
-    // Exit door
-    this.door = this.physics.add
-      .sprite((def.doorPos.tx + 0.5) * TILE_SIZE, (def.doorPos.ty + 0.5) * TILE_SIZE, "door_locked")
-      .setDepth(6)
-      .setImmovable(true);
+    // Exit door (if level uses a door)
+    if (def.doorPos) {
+      this.door = this.physics.add
+        .sprite((def.doorPos.tx + 0.5) * TILE_SIZE, (def.doorPos.ty + 0.5) * TILE_SIZE, "door_locked")
+        .setDepth(6)
+        .setImmovable(true);
 
-    this.physics.add.overlap(this.player.sprite, this.door, () => {
-      if (!this.doorUnlocked || this.transitioning || this.dialogue.isOpen) return;
-      this.completeLevel();
-    });
+      this.physics.add.overlap(this.player.sprite, this.door, () => {
+        if (!this.doorUnlocked || this.transitioning || this.dialogue.isOpen) return;
+        this.completeLevel();
+      });
+    }
 
     // Exit compass & Jinora secret radar compass
     this.exitCompass = this.add
@@ -544,7 +613,8 @@ export class PlayScene extends Phaser.Scene {
       blocked,
       delta,
       time,
-      (enemy, tx, ty) => this.spawnEnemyProjectile(enemy, tx, ty)
+      (enemy, tx, ty) => this.spawnEnemyProjectile(enemy, tx, ty),
+      (enemy) => this.handleGolemCrash(enemy)
     );
 
     if (this.companion) {
@@ -552,6 +622,7 @@ export class PlayScene extends Phaser.Scene {
     }
 
     if (!blocked) {
+      gameState.addRunTime(delta);
       this.checkPressurePlates();
       this.updateTimedSpikes(delta);
       this.updateExitCompass();
@@ -582,6 +653,7 @@ export class PlayScene extends Phaser.Scene {
       updateCatNpcs(this.cats, this.player.sprite.x, this.player.sprite.y, true, false);
       this.updateNotes(true, false);
       this.updateRitualAssembly(true, false);
+      this.updateFinalAltar(true, false);
       GAME_EVENTS.emit("interactHint", false);
       return;
     }
@@ -596,7 +668,8 @@ export class PlayScene extends Phaser.Scene {
     const nearNote = this.updateNotes(false, interactPressed);
     const nearLever = this.checkNearbyLevers(interactPressed);
     const nearRitual = this.updateRitualAssembly(false, interactPressed);
-    GAME_EVENTS.emit("interactHint", nearCat || nearNote || nearLever || nearRitual);
+    const nearAltar = this.updateFinalAltar(false, interactPressed);
+    GAME_EVENTS.emit("interactHint", nearCat || nearNote || nearLever || nearRitual || nearAltar);
   }
 
   private spawnEnemyProjectile(enemy: EnemyConfig, targetX: number, targetY: number): void {
@@ -720,8 +793,15 @@ export class PlayScene extends Phaser.Scene {
       const hitDist = strike.radius + (enemy.isBoss ? 24 : 16);
       if (dist > hitDist) continue;
 
+      // Ancient Golem only takes damage while stunned (pillar crash or Meelo stun)
+      const isStunned = enemy.pausedUntil > nowMs || enemy.bossPhaseState === "stunned";
+      if (enemy.kind === "ancient_golem" && !isStunned) {
+        sfx.clang();
+        this.showPopupText(enemy.sprite.x, enemy.sprite.y - 18, "¡Hazlo chocar contra un pilar!");
+        continue;
+      }
+
       // Rune Armor blocks frontal attacks unless stunned!
-      const isStunned = enemy.pausedUntil > nowMs;
       if (enemy.shieldedFront && !isStunned) {
         const hitFromX = this.player.sprite.x - enemy.sprite.x;
         const hitInFront =
@@ -734,7 +814,12 @@ export class PlayScene extends Phaser.Scene {
       }
 
       enemy.hp -= 1;
-      enemy.pausedUntil = nowMs + 280;
+      if (enemy.isBoss) {
+        this.updateBossBar(enemy);
+      }
+      if (enemy.kind !== "ancient_golem") {
+        enemy.pausedUntil = nowMs + 280;
+      }
       const pushAngle = Phaser.Math.Angle.Between(
         this.player.sprite.x,
         this.player.sprite.y,
@@ -742,7 +827,7 @@ export class PlayScene extends Phaser.Scene {
         enemy.sprite.y
       );
       const body = enemy.sprite.body as Phaser.Physics.Arcade.Body;
-      if (!enemy.isStationary) {
+      if (!enemy.isStationary && enemy.kind !== "ancient_golem") {
         body.setVelocity(Math.cos(pushAngle) * 190, Math.sin(pushAngle) * 190);
       }
       enemy.sprite.setTint(0xffffff);
@@ -861,12 +946,102 @@ export class PlayScene extends Phaser.Scene {
     return inRange;
   }
 
+  private handleGolemCrash(enemy: EnemyConfig): void {
+    sfx.bossSplit();
+    this.cameras.main.shake(200, 0.014);
+    this.showPopupText(enemy.sprite.x, enemy.sprite.y - 24, "¡Aturdido! ¡Ataca!");
+
+    if (enemy.hp <= Math.ceil(enemy.maxHp / 2)) {
+      const dirs = [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2];
+      for (const a of dirs) {
+        this.createProjectile(enemy.sprite.x, enemy.sprite.y, a, 130, "projectile_rune", DAMAGE_SKULL);
+      }
+    }
+  }
+
+  private updateBossBar(enemy: EnemyConfig): void {
+    if (!this.bossBarFill) return;
+    const ratio = Phaser.Math.Clamp(enemy.hp / enemy.maxHp, 0, 1);
+    this.bossBarFill.width = 218 * ratio;
+    if (ratio <= 0) {
+      this.bossBarBg?.setVisible(false);
+      this.bossBarFill.setVisible(false);
+      this.bossLabel?.setVisible(false);
+    }
+  }
+
+  private updateFinalAltar(dialogueOpen: boolean, interactPressed: boolean): boolean {
+    if (!this.finalAltarObj || !this.level.finalAltar) return false;
+    const altar = this.finalAltarObj;
+    if (altar.delivered || !this.bossDefeated) {
+      altar.prompt.setVisible(false);
+      return false;
+    }
+
+    const dist = Phaser.Math.Distance.Between(
+      this.player.sprite.x,
+      this.player.sprite.y,
+      altar.sprite.x,
+      altar.sprite.y
+    );
+    const inRange = dist < 68;
+    altar.prompt.setVisible(!dialogueOpen && inRange);
+
+    if (!dialogueOpen && inRange && interactPressed) {
+      altar.delivered = true;
+      altar.prompt.setVisible(false);
+      altar.sprite.setTexture("altar_on");
+      this.transitioning = true;
+      this.player.stop();
+      sfx.setBiomeMusic(null);
+      sfx.victory();
+      this.cameras.main.flash(450, 120, 255, 190);
+
+      const heartFx = this.add
+        .image(altar.sprite.x, altar.sprite.y - 24, "offering_heart")
+        .setScale(1.2)
+        .setDepth(15);
+      this.tweens.add({
+        targets: heartFx,
+        y: heartFx.y - 10,
+        duration: 800,
+        yoyo: true,
+        repeat: -1,
+      });
+
+      // Gather all 4 cats beside Chei at the altar
+      const offsets: Array<{ id: keyof typeof COMPANION_CATALOG; dx: number; dy: number }> = [
+        { id: "ikki", dx: -56, dy: 28 },
+        { id: "jinora", dx: -26, dy: 42 },
+        { id: "meelo", dx: 26, dy: 42 },
+        { id: "pantalones", dx: 56, dy: 28 },
+      ];
+      for (const o of offsets) {
+        const meta = COMPANION_CATALOG[o.id];
+        const cat = this.add
+          .sprite(altar.sprite.x + o.dx, altar.sprite.y + o.dy, meta.spriteKey, 0)
+          .setDepth(12);
+        cat.play(meta.animKey);
+      }
+
+      gameState.markCampaignVictory();
+      this.dialogue.start(this.level.finalAltar.dialogue, () => {
+        this.cameras.main.fadeOut(500, 10, 14, 24);
+        this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
+          this.scene.stop("HudScene");
+          this.scene.start("EndScene", { won: true, campaignComplete: true });
+        });
+      });
+    }
+    return inRange;
+  }
+
   private defeatEnemy(enemy: EnemyConfig): void {
     const ex = enemy.sprite.x;
     const ey = enemy.sprite.y;
     enemy.sprite.destroy();
 
-    if (enemy.isBoss) {
+    if (enemy.kind === "giant_slime") {
       sfx.bossSplit();
       this.cameras.main.shake(220, 0.015);
       this.registerEnemy(ex - 26, ey, "slime", "x", 115, 110);
@@ -881,6 +1056,15 @@ export class PlayScene extends Phaser.Scene {
         this.pieceSprite.setAlpha(1);
       }
       gameState.setObjective("¡Slime Gigante derrotado! Recoge el Fragmento de Agua");
+    } else if (enemy.kind === "ancient_golem") {
+      sfx.bossSplit();
+      this.cameras.main.shake(300, 0.02);
+      this.bossDefeated = true;
+      if (this.finalAltarObj?.barrier) {
+        this.finalAltarObj.barrier.destroy();
+        this.finalAltarObj.barrier = null;
+      }
+      gameState.setObjective("¡Gólem derrotado! Deposita el Corazón del Valle en el Altar [E]");
     } else {
       sfx.pickup();
       if (Math.random() < 0.35) {
@@ -1091,6 +1275,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private refreshDoorState(silent = false): void {
+    if (!this.level.doorPos || !this.door) return;
     const { requiresKey, requiresPiece, requiresCrystals, requiresAssembly } = this.level.doorPos;
     const keyOk = !requiresKey || gameState.snapshot.hasKey;
     const pieceOk = !requiresPiece || this.hasLevelPiece;
@@ -1115,7 +1300,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private updateExitCompass(): void {
-    if (!this.doorUnlocked) {
+    if (!this.doorUnlocked || !this.door) {
       this.exitCompass.setVisible(false);
       return;
     }

@@ -72,6 +72,8 @@ export interface SaveData {
   highestLevel: number;
   bestCoins: number;
   bestTreats: number;
+  bestTimeMs: number | null;
+  completedCampaign: boolean;
   preferredCompanion: CatId | null;
 }
 
@@ -89,6 +91,7 @@ export interface GameProgress {
   catsPetted: number;
   coins: number;
   treats: number;
+  runElapsedMs: number;
   activeCompanion: CatId | null;
   unlockedCompanions: CatId[];
   muted: boolean;
@@ -106,10 +109,18 @@ const DEFAULT_STATE: GameProgress = {
   catsPetted: 0,
   coins: 0,
   treats: 0,
+  runElapsedMs: 0,
   activeCompanion: null,
   unlockedCompanions: [],
   muted: false,
 };
+
+export function formatDuration(ms: number): string {
+  const totalSec = Math.max(0, Math.floor(ms / 1000));
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+  return `${mins}:${secs.toString().padStart(2, "0")}`;
+}
 
 export function formatHearts(units: number): string {
   const whole = Math.floor(units / HEART_UNITS);
@@ -132,6 +143,8 @@ class GameStateStore {
     highestLevel: 1,
     bestCoins: 0,
     bestTreats: 0,
+    bestTimeMs: null,
+    completedCampaign: false,
     preferredCompanion: null,
   };
 
@@ -158,6 +171,10 @@ class GameStateStore {
       }
       if (typeof parsed.bestCoins === "number") this.saveData.bestCoins = parsed.bestCoins;
       if (typeof parsed.bestTreats === "number") this.saveData.bestTreats = parsed.bestTreats;
+      if (typeof parsed.bestTimeMs === "number") this.saveData.bestTimeMs = parsed.bestTimeMs;
+      if (typeof parsed.completedCampaign === "boolean") {
+        this.saveData.completedCampaign = parsed.completedCampaign;
+      }
       if (parsed.preferredCompanion && parsed.preferredCompanion in COMPANION_CATALOG) {
         this.saveData.preferredCompanion = parsed.preferredCompanion;
       }
@@ -226,6 +243,24 @@ class GameStateStore {
       this.saveData.highestLevel = nextLevelId;
       this.persistSave();
     }
+  }
+
+  addRunTime(deltaMs: number): void {
+    this.state.runElapsedMs += deltaMs;
+  }
+
+  markCampaignVictory(): void {
+    this.saveData.completedCampaign = true;
+    this.saveData.highestLevel = 10;
+    if (
+      this.state.level === 10 &&
+      this.state.runElapsedMs > 0 &&
+      (this.saveData.bestTimeMs === null || this.state.runElapsedMs < this.saveData.bestTimeMs)
+    ) {
+      this.saveData.bestTimeMs = this.state.runElapsedMs;
+    }
+    this.persistSave();
+    this.emit();
   }
 
   setObjective(objective: string): void {
