@@ -325,6 +325,11 @@ export class PlayScene extends Phaser.Scene {
         gameState.unlockCompanion(c.id);
         gameState.incrementCatsPetted();
 
+        const onCatDialogueEnd = (): void => {
+          sfx.purr();
+          this.showPopupText(cx, cy - 8, "Prrr~");
+        };
+
         if (!talked.has(c.id)) {
           talked.add(c.id);
           if (c.healHeartsOnFirstTalk && !healedByCat.has(c.id)) {
@@ -338,9 +343,9 @@ export class PlayScene extends Phaser.Scene {
               return true;
             });
           }
-          this.dialogue.start(c.initialDialogue);
+          this.dialogue.start(c.initialDialogue, onCatDialogueEnd);
         } else {
-          this.dialogue.start(c.repeatDialogue);
+          this.dialogue.start(c.repeatDialogue, onCatDialogueEnd);
         }
       });
       this.cats.push(npc);
@@ -385,9 +390,12 @@ export class PlayScene extends Phaser.Scene {
       });
       this.physics.add.overlap(this.player.sprite, this.keySprite, () => {
         if (!this.keySprite || !this.keySprite.active) return;
+        const kx = this.keySprite.x;
+        const ky = this.keySprite.y;
         this.keySprite.destroy();
         gameState.collectKey();
         sfx.pickup();
+        this.showPopupText(kx, ky, "¡Llave recogida!");
         this.refreshDoorState();
       });
     }
@@ -507,7 +515,7 @@ export class PlayScene extends Phaser.Scene {
         this.hasLevelPiece = true;
         gameState.collectPiece();
         sfx.unlock();
-        this.cameras.main.flash(240, 120, 240, 170);
+        this.cameras.main.flash(180, 40, 75, 55);
         this.refreshDoorState();
         this.dialogue.start(pieceDef.pickupDialogue);
       });
@@ -940,6 +948,8 @@ export class PlayScene extends Phaser.Scene {
       });
 
       this.dialogue.start(this.level.assemblyCamp.dialogue, () => {
+        sfx.purr();
+        this.showPopupText(this.ritualNpc!.sprite.x, this.ritualNpc!.sprite.y - 8, "Prrr~");
         this.refreshDoorState();
       });
     }
@@ -995,7 +1005,7 @@ export class PlayScene extends Phaser.Scene {
       this.player.stop();
       sfx.setBiomeMusic(null);
       sfx.victory();
-      this.cameras.main.flash(450, 120, 255, 190);
+      this.cameras.main.flash(260, 50, 95, 70);
 
       const heartFx = this.add
         .image(altar.sprite.x, altar.sprite.y - 24, "offering_heart")
@@ -1254,7 +1264,7 @@ export class PlayScene extends Phaser.Scene {
       return true;
     });
     sfx.unlock();
-    this.cameras.main.flash(200, 90, 230, 210);
+    this.cameras.main.flash(150, 35, 70, 75);
     gameState.setObjective("¡Reja abierta! Sigue avanzando");
   }
 
@@ -1316,7 +1326,7 @@ export class PlayScene extends Phaser.Scene {
       this.door.setTexture("door_open");
       if (!silent) {
         sfx.unlock();
-        this.cameras.main.flash(200, 90, 240, 210);
+        this.showPopupText(this.player.sprite.x, this.player.sprite.y - 16, "¡Puerta abierta!");
         gameState.setObjective("¡Salida abierta! Dirígete a la puerta brillante");
       }
     } else if (!silent && requiresKey && !keyOk) {

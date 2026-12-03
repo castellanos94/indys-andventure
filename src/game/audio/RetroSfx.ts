@@ -150,6 +150,55 @@ class RetroSfxManager {
     this.tone(860, 0.14, "sine", 0.08, 0.09, 580);
   }
 
+  purr(): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    const start = ctx.currentTime;
+    const duration = 0.65;
+
+    const carrier = ctx.createOscillator();
+    const overtone = ctx.createOscillator();
+    const lfo = ctx.createOscillator();
+    const lfoGain = ctx.createGain();
+    const amp = ctx.createGain();
+    const env = ctx.createGain();
+
+    // Warm low purr tones modulated at ~26 Hz ("prrrr")
+    carrier.type = "triangle";
+    carrier.frequency.setValueAtTime(108, start);
+    carrier.frequency.exponentialRampToValueAtTime(86, start + duration);
+
+    overtone.type = "sine";
+    overtone.frequency.setValueAtTime(162, start);
+    overtone.frequency.exponentialRampToValueAtTime(130, start + duration);
+
+    lfo.type = "sine";
+    lfo.frequency.setValueAtTime(26, start);
+    lfoGain.gain.setValueAtTime(0.45, start);
+
+    amp.gain.setValueAtTime(0.55, start);
+    lfo.connect(lfoGain);
+    lfoGain.connect(amp.gain);
+
+    env.gain.setValueAtTime(0.001, start);
+    env.gain.linearRampToValueAtTime(0.11, start + 0.06);
+    env.gain.setValueAtTime(0.1, start + duration - 0.16);
+    env.gain.exponentialRampToValueAtTime(0.001, start + duration);
+
+    carrier.connect(amp);
+    overtone.connect(amp);
+    amp.connect(env);
+    env.connect(ctx.destination);
+
+    carrier.start(start);
+    overtone.start(start);
+    lfo.start(start);
+    carrier.stop(start + duration);
+    overtone.stop(start + duration);
+    lfo.stop(start + duration);
+  }
+
   dialogueBlip(): void {
     this.tone(460, 0.03, "square", 0.03, 0);
   }
