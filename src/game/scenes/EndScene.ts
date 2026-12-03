@@ -31,13 +31,13 @@ export class EndScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     const summary = won
-      ? `Chei y Mahala protegieron el Corazón del Valle.\n\nCorazones restantes: ${formatHearts(snap.hp)}/${MAX_HEARTS}  ·  Mimos al gato: ${snap.catsPetted}\n(Próximamente: Nivel 3 Catacumbas y Nivel 4 Jefe Final)`
-      : `Los guardianes detuvieron a Chei.\n\nNivel alcanzado: ${snap.levelTitle}  ·  Mimos al gato: ${snap.catsPetted}`;
+      ? `Chei y Mahala reunieron la primera pieza de la ofrenda.\n\nCorazones: ${formatHearts(snap.hp)}/${MAX_HEARTS}  ·  Fragmentos: ${snap.offeringPieces}/3  ·  Monedas: ${snap.coins}  ·  Mimos: ${snap.catsPetted}\n(Próximo Sprint: Nivel 3 Mini-Jefe Slime y habilidad del Gato Compañero)`
+      : `Los guardianes detuvieron a Chei.\n\nNivel alcanzado: ${snap.levelTitle}  ·  Fragmentos: ${snap.offeringPieces}/3  ·  Mimos: ${snap.catsPetted}`;
 
     this.add
       .text(cx, cy - 10, summary, {
         fontFamily: "Trebuchet MS, sans-serif",
-        fontSize: "15px",
+        fontSize: "14px",
         color: "#dfe4f2",
         align: "center",
         lineSpacing: 6,
@@ -61,7 +61,7 @@ export class EndScene extends Phaser.Scene {
       sfx.unlock();
       gameState.resetRun();
       this.scene.launch("HudScene");
-      this.scene.start("Level1Scene");
+      this.scene.start("PlayScene", { levelId: 1 });
     };
 
     retryBtn.on("pointerdown", restart);

@@ -58,6 +58,10 @@ export class Player {
     return this.invulnTimer > 0 || this.dashTimer > 0;
   }
 
+  get isDashing(): boolean {
+    return this.dashTimer > 0;
+  }
+
   stop(): void {
     this.sprite.setVelocity(0, 0);
     this.sprite.anims.stop();

@@ -2,8 +2,8 @@ import Phaser from "phaser";
 import { BootScene } from "./game/scenes/BootScene";
 import { TitleScene } from "./game/scenes/TitleScene";
 import { HudScene } from "./game/scenes/HudScene";
-import { Level1Scene } from "./game/scenes/Level1Scene";
-import { Level2Scene } from "./game/scenes/Level2Scene";
+import { PlayScene } from "./game/scenes/PlayScene";
+import { TransitionScene } from "./game/scenes/TransitionScene";
 import { EndScene } from "./game/scenes/EndScene";
 
 const config: Phaser.Types.Core.GameConfig = {
@@ -28,7 +28,7 @@ const config: Phaser.Types.Core.GameConfig = {
       debug: false,
     },
   },
-  scene: [BootScene, TitleScene, Level1Scene, Level2Scene, HudScene, EndScene],
+  scene: [BootScene, TitleScene, PlayScene, TransitionScene, HudScene, EndScene],
 };
 
 new Phaser.Game(config);

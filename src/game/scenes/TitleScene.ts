@@ -94,7 +94,7 @@ export class TitleScene extends Phaser.Scene {
       sfx.unlock();
       gameState.resetRun();
       this.scene.launch("HudScene");
-      this.scene.start("Level1Scene");
+      this.scene.start("PlayScene", { levelId: 1 });
     };
 
     startBtn.on("pointerdown", launchGame);

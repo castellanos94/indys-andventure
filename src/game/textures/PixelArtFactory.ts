@@ -763,6 +763,344 @@ export function generatePixelArtAssets(scene: Phaser.Scene): void {
     T: "#704214",
     D: "#3d220a",
   }, 2);
+
+  // Cave Bat enemy (16x16 @2x = 32x32, 2 frames)
+  const bat0 = [
+    "................",
+    "................",
+    "....PP....PP....",
+    "...PPPPPPPPPP...",
+    ".WW.PPPEEPPP.WW.",
+    "WWWWPPPPPPPPWWWW",
+    "WWWWWPPPPPPWWWWW",
+    ".WWW..PPPP..WWW.",
+    "......PPPP......",
+    ".......PP.......",
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+  ];
+  const bat1 = [
+    "................",
+    "................",
+    "....PP....PP....",
+    "...PPPPPPPPPP...",
+    "....PPPEEPPP....",
+    "....PPPPPPPP....",
+    "...WWPPPPPPWW...",
+    "..WWWWPPPPWWWW..",
+    ".WWWW..PP..WWWW.",
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+  ];
+  buildSpritesheet(
+    scene,
+    "bat",
+    16,
+    16,
+    [bat0, bat1],
+    { P: "#5e4378", W: "#3b284d", E: "#ff5c77" },
+    2
+  );
+
+  // Breakable clay jar (16x16 @2x = 32x32)
+  buildStaticSprite(
+    scene,
+    "jar",
+    [
+      "................",
+      ".....BBBBBB.....",
+      "....BMMMMMMB....",
+      ".....BBBBBB.....",
+      "....BMMMMMMB....",
+      "...BMMLLLLMMB...",
+      "..BMMLLLLLLMMB..",
+      "..BMMMMMMMMMMB..",
+      "..BMMDDDDDDMMB..",
+      "..BMMMMMMMMMMB..",
+      "..BMMDDDDDDMMB..",
+      "...BMMMMMMMMB...",
+      "....BBBBBBBB....",
+      "................",
+      "................",
+      "................",
+    ],
+    { B: "#5e361c", M: "#b86b35", L: "#d98b52", D: "#8c4a20" },
+    2
+  );
+
+  // Mini heart drop (+1/3 heart) 10x10 @2x = 20x20
+  buildStaticSprite(
+    scene,
+    "mini_heart",
+    [
+      ".RR....RR.",
+      "RRRR..RRRR",
+      "RHHRRRRRRR",
+      "RRRRRRRRRR",
+      ".RRRRRRRR.",
+      "..RRRRRR..",
+      "...RRRR...",
+      "....RR....",
+      "..........",
+      "..........",
+    ],
+    { R: "#ff4d6d", H: "#ffb3c1" },
+    2
+  );
+
+  // Coin / gem drop 10x10 @2x = 20x20
+  buildStaticSprite(
+    scene,
+    "coin",
+    [
+      "...YYYY...",
+      "..YLLLLY..",
+      ".YLLYYLLY.",
+      ".YLYDDYLY.",
+      ".YLYDDYLY.",
+      ".YLYYYLLY.",
+      "..YYYYYY..",
+      "...YYYY...",
+      "..........",
+      "..........",
+    ],
+    { Y: "#f5c542", L: "#fff099", D: "#b58319" },
+    2
+  );
+
+  // Pressure plate (up / down) 16x16 @2x
+  buildStaticSprite(
+    scene,
+    "plate_up",
+    [
+      "................",
+      "................",
+      "..BBBBBBBBBBBB..",
+      ".BSSSSSSSSSSSSB.",
+      ".BSCCCCCCCCCCSB.",
+      ".BSCCCCCCCCCCSB.",
+      ".BSCCCCCCCCCCSB.",
+      ".BSCCCCCCCCCCSB.",
+      ".BSCCCCCCCCCCSB.",
+      ".BSSSSSSSSSSSSB.",
+      "..DDDDDDDDDDDD..",
+      "..DDDDDDDDDDDD..",
+      "................",
+      "................",
+      "................",
+      "................",
+    ],
+    { B: "#2f3342", S: "#8a92ad", C: "#b58319", D: "#1d202b" },
+    2
+  );
+  buildStaticSprite(
+    scene,
+    "plate_down",
+    [
+      "................",
+      "................",
+      "................",
+      "..BBBBBBBBBBBB..",
+      ".BSSSSSSSSSSSSB.",
+      ".BSGGGGGGGGGGSB.",
+      ".BSGGGGGGGGGGSB.",
+      ".BSGGGGGGGGGGSB.",
+      ".BSGGGGGGGGGGSB.",
+      ".BSSSSSSSSSSSSB.",
+      "..DDDDDDDDDDDD..",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+    ],
+    { B: "#2f3342", S: "#6c738a", G: "#4de3c8", D: "#1d202b" },
+    2
+  );
+
+  // Iron Gate (closed / open) 16x16 @2x
+  buildStaticSprite(
+    scene,
+    "gate_closed",
+    [
+      "BBBBBBBBBBBBBBBB",
+      "B..B..B..B..B..B",
+      "B..B..B..B..B..B",
+      "LLLLLLLLLLLLLLLL",
+      "B..B..B..B..B..B",
+      "B..B..B..B..B..B",
+      "B..B..B..B..B..B",
+      "B..B..B..B..B..B",
+      "B..B..B..B..B..B",
+      "B..B..B..B..B..B",
+      "LLLLLLLLLLLLLLLL",
+      "B..B..B..B..B..B",
+      "B..B..B..B..B..B",
+      "B..B..B..B..B..B",
+      "B..B..B..B..B..B",
+      "BBBBBBBBBBBBBBBB",
+    ],
+    { B: "#565d75", L: "#8e96b3" },
+    2
+  );
+  buildStaticSprite(
+    scene,
+    "gate_open",
+    [
+      "B..............B",
+      "B..............B",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "B..............B",
+      "B..............B",
+    ],
+    { B: "#565d75" },
+    2
+  );
+
+  // Cracked secret wall (16x16 @2x)
+  buildStaticSprite(
+    scene,
+    "tile_cracked_wall",
+    [
+      "LLLLLLLLLLLLLLLL",
+      "LBBBBKBBBBBBBDDL",
+      "LBBBBKKBBBBBBDDL",
+      "LDDDDDKDDDDDDDDL",
+      "LLLLLLKLLLLLLLLL",
+      "LBBBBKKLBBBBBBBL",
+      "LBBBKDDLBBBBBBBL",
+      "LDDDKDDLDDDDDDDL",
+      "LLLLKLLLLLLLLLLL",
+      "LBBBKBBBBDDLBBBL",
+      "LBBBBKKBBDDLBBBL",
+      "LDDDDDKDDDDLDDDL",
+      "LLLLLLKLLLLLLLLL",
+      "LBBDDLKBBBBBBBBL",
+      "LBBDDLKKBBBBBBBL",
+      "DDDDDDDKDDDDDDDD",
+    ],
+    { L: "#7d859c", B: "#5d6478", D: "#343947", K: "#191c26" },
+    2
+  );
+
+  // Piece 1: Fragmento de Raíz (amber stone with glowing green veins) 16x16 @2x
+  buildStaticSprite(
+    scene,
+    "piece_root",
+    [
+      "................",
+      "......AAAA......",
+      "....AAAAAAAA....",
+      "...AAAGGGGAAA...",
+      "..AAAAGGAAAGAA..",
+      "..AAAGGGGGGGAA..",
+      "..AAAAAGGAAAAA..",
+      "...AAAGGAGGAA...",
+      "...AAAGGAGGAA...",
+      "....AAAGGGAA....",
+      ".....AAAAAA.....",
+      "......AAAA......",
+      "................",
+      "................",
+      "................",
+      "................",
+    ],
+    { A: "#d99238", G: "#59e385" },
+    2
+  );
+
+  // Note / Pedestal sign 16x16 @2x
+  buildStaticSprite(
+    scene,
+    "sign_note",
+    [
+      "................",
+      "....PPPPPPPP....",
+      "...PWWWWWWWWP...",
+      "...PWCCCCCCWP...",
+      "...PWWWWWWWWP...",
+      "...PWCCCCCCWP...",
+      "...PWWWWWWWWP...",
+      "....PPPPPPPP....",
+      "......BBBB......",
+      "......BBBB......",
+      ".....BBBBBB.....",
+      "....BBBBBBBB....",
+      "................",
+      "................",
+      "................",
+      "................",
+    ],
+    { P: "#6c738a", W: "#efe7d1", C: "#4e629c", B: "#4a4e69" },
+    2
+  );
+
+  // Wall Torch (16x16 @2x, 2 frames)
+  const torch0 = [
+    "................",
+    ".......YY.......",
+    "......YYYY......",
+    ".....YYOOYY.....",
+    "......ROOR......",
+    "......TTTT......",
+    ".......TT.......",
+    ".......TT.......",
+    ".......TT.......",
+    ".......BB.......",
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+  ];
+  const torch1 = [
+    "................",
+    "......YY........",
+    ".....YYYYY......",
+    ".....YYOOYY.....",
+    "......ROOR......",
+    "......TTTT......",
+    ".......TT.......",
+    ".......TT.......",
+    ".......TT.......",
+    ".......BB.......",
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+  ];
+  buildSpritesheet(
+    scene,
+    "torch",
+    16,
+    16,
+    [torch0, torch1],
+    { Y: "#ffe066", O: "#ff922b", R: "#e03131", T: "#7a4e2d", B: "#4a4e69" },
+    2
+  );
 }
 
 export function registerAnimations(scene: Phaser.Scene): void {
@@ -774,8 +1112,10 @@ export function registerAnimations(scene: Phaser.Scene): void {
     { key: "cat-meelo-idle", texture: "cat_meelo", frameRate: 4 },
     { key: "cat-pantalones-idle", texture: "cat_pantalones", frameRate: 4 },
     { key: "slime-hop", texture: "slime", frameRate: 5 },
+    { key: "bat-fly", texture: "bat", frameRate: 8 },
     { key: "troll-walk", texture: "troll", frameRate: 5 },
     { key: "fire-burn", texture: "campfire", frameRate: 6 },
+    { key: "torch-burn", texture: "torch", frameRate: 7 },
   ];
 
   for (const cfg of anims) {

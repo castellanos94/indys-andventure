@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import {
+  COMPANION_CATALOG,
   GAME_EVENTS,
   gameState,
   HEART_UNITS,
@@ -14,7 +15,9 @@ export class HudScene extends Phaser.Scene {
   private levelText!: Phaser.GameObjects.Text;
   private objectiveText!: Phaser.GameObjects.Text;
   private keyIcon!: Phaser.GameObjects.Image;
-  private relicIcon!: Phaser.GameObjects.Image;
+  private pieceText!: Phaser.GameObjects.Text;
+  private coinText!: Phaser.GameObjects.Text;
+  private companionText!: Phaser.GameObjects.Text;
   private muteText!: Phaser.GameObjects.Text;
   private pauseOverlay!: Phaser.GameObjects.Container;
   private touchControls!: TouchControls;
@@ -29,20 +32,20 @@ export class HudScene extends Phaser.Scene {
 
     // Top persistent HUD bar
     const bar = this.add.graphics().setDepth(100);
-    bar.fillStyle(0x0c0e1a, 0.84);
-    bar.fillRect(0, 0, w, 40);
+    bar.fillStyle(0x0c0e1a, 0.88);
+    bar.fillRect(0, 0, w, 42);
     bar.lineStyle(1, 0x2e344f, 1);
-    bar.lineBetween(0, 40, w, 40);
+    bar.lineBetween(0, 42, w, 42);
 
-    // Fractional Zelda hearts (4 hearts * 6 units = 24 HP)
+    // 4 fractional Zelda hearts (each = 6 units)
     this.hearts = [];
     for (let i = 0; i < MAX_HEARTS; i++) {
-      const heart = this.add.sprite(20 + i * 24, 20, "hearts", HEART_UNITS).setDepth(101);
+      const heart = this.add.sprite(18 + i * 23, 21, "hearts", HEART_UNITS).setDepth(101);
       this.hearts.push(heart);
     }
 
     this.levelText = this.add
-      .text(120, 6, "", {
+      .text(112, 6, "", {
         fontFamily: "Trebuchet MS, sans-serif",
         fontSize: "12px",
         fontStyle: "bold",
@@ -51,19 +54,47 @@ export class HudScene extends Phaser.Scene {
       .setDepth(101);
 
     this.objectiveText = this.add
-      .text(120, 22, "", {
+      .text(112, 22, "", {
         fontFamily: "Trebuchet MS, sans-serif",
         fontSize: "11px",
         color: "#dfe4f2",
       })
       .setDepth(101);
 
-    // Inventory icons (Key + Relic)
-    this.keyIcon = this.add.image(w - 114, 20, "item_key").setScale(0.8).setDepth(101);
-    this.relicIcon = this.add.image(w - 86, 20, "item_relic").setScale(0.8).setDepth(101);
+    // Right side status: Key + Pieces (0/3) + Coins + Companion + Pause + Mute
+    this.keyIcon = this.add.image(w - 172, 21, "item_key").setScale(0.75).setDepth(101);
+
+    this.add.image(w - 144, 14, "piece_root").setScale(0.55).setDepth(101);
+    this.pieceText = this.add
+      .text(w - 132, 8, "0/3", {
+        fontFamily: "Trebuchet MS, sans-serif",
+        fontSize: "11px",
+        fontStyle: "bold",
+        color: "#59e385",
+      })
+      .setDepth(101);
+
+    this.add.image(w - 144, 30, "coin").setScale(0.7).setDepth(101);
+    this.coinText = this.add
+      .text(w - 132, 24, "0", {
+        fontFamily: "Trebuchet MS, sans-serif",
+        fontSize: "11px",
+        color: "#ffd866",
+      })
+      .setDepth(101);
+
+    this.companionText = this.add
+      .text(w - 72, 21, "", {
+        fontFamily: "Trebuchet MS, sans-serif",
+        fontSize: "10px",
+        fontStyle: "bold",
+        color: "#4de3c8",
+      })
+      .setOrigin(1, 0.5)
+      .setDepth(101);
 
     const pauseBtn = this.add
-      .text(w - 44, 20, "⏸", { fontSize: "14px" })
+      .text(w - 42, 21, "⏸", { fontSize: "14px" })
       .setOrigin(1, 0.5)
       .setDepth(101)
       .setInteractive({ useHandCursor: true });
@@ -73,7 +104,7 @@ export class HudScene extends Phaser.Scene {
     });
 
     this.muteText = this.add
-      .text(w - 14, 20, "🔊", { fontSize: "14px" })
+      .text(w - 14, 21, "🔊", { fontSize: "14px" })
       .setOrigin(1, 0.5)
       .setDepth(101)
       .setInteractive({ useHandCursor: true });
@@ -114,8 +145,17 @@ export class HudScene extends Phaser.Scene {
     this.levelText.setText(state.levelTitle);
     this.objectiveText.setText(state.objective);
 
-    this.keyIcon.setAlpha(state.hasKey ? 1 : 0.2);
-    this.relicIcon.setAlpha(state.hasRelic ? 1 : 0.2);
+    this.keyIcon.setAlpha(state.hasKey ? 1 : 0.22);
+    this.pieceText.setText(state.assembledOffering ? "Ofrenda" : `${state.offeringPieces}/3`);
+    this.coinText.setText(`${state.coins}`);
+
+    if (state.activeCompanion) {
+      const meta = COMPANION_CATALOG[state.activeCompanion];
+      this.companionText.setText(`🐾 ${meta.name}`);
+    } else {
+      this.companionText.setText("");
+    }
+
     this.muteText.setText(state.muted ? "🔇" : "🔊");
   }
 
@@ -126,7 +166,7 @@ export class HudScene extends Phaser.Scene {
     this.pauseOverlay = this.add.container(0, 0).setDepth(200).setVisible(false);
     const dim = this.add.rectangle(cx, cy, this.scale.width, this.scale.height, 0x070810, 0.72);
     const title = this.add
-      .text(cx, cy - 30, "PAUSA", {
+      .text(cx, cy - 34, "PAUSA", {
         fontFamily: "Trebuchet MS, sans-serif",
         fontSize: "32px",
         fontStyle: "bold",
@@ -135,7 +175,7 @@ export class HudScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     const resumeBtn = this.add
-      .text(cx, cy + 20, "▶ Continuar", {
+      .text(cx, cy + 16, "▶ Continuar", {
         fontFamily: "Trebuchet MS, sans-serif",
         fontSize: "16px",
         fontStyle: "bold",
@@ -149,7 +189,7 @@ export class HudScene extends Phaser.Scene {
     });
 
     const restartBtn = this.add
-      .text(cx, cy + 62, "↺ Reiniciar aventura", {
+      .text(cx, cy + 58, "↺ Reiniciar aventura", {
         fontFamily: "Trebuchet MS, sans-serif",
         fontSize: "14px",
         color: "#4de3c8",
@@ -161,40 +201,27 @@ export class HudScene extends Phaser.Scene {
       this.isPaused = false;
       this.pauseOverlay.setVisible(false);
       this.touchControls.setOverlayHidden(false);
-      this.scene.stop("Level1Scene");
-      this.scene.stop("Level2Scene");
+      this.scene.stop("PlayScene");
       sfx.unlock();
       gameState.resetRun();
-      this.scene.start("Level1Scene");
+      this.scene.start("PlayScene", { levelId: 1 });
     });
 
     this.pauseOverlay.add([dim, title, resumeBtn, restartBtn]);
   }
 
   private togglePause(): void {
-    const activeLevel = this.scene.isActive("Level1Scene")
-      ? "Level1Scene"
-      : this.scene.isActive("Level2Scene")
-        ? "Level2Scene"
-        : null;
-    if (!activeLevel && !this.isPaused) return;
-
-    const targetLevel =
-      activeLevel ??
-      (this.scene.isPaused("Level1Scene")
-        ? "Level1Scene"
-        : this.scene.isPaused("Level2Scene")
-          ? "Level2Scene"
-          : null);
-    if (!targetLevel) return;
+    const running = this.scene.isActive("PlayScene");
+    const paused = this.scene.isPaused("PlayScene");
+    if (!running && !paused) return;
 
     this.isPaused = !this.isPaused;
     this.pauseOverlay.setVisible(this.isPaused);
     this.touchControls.setOverlayHidden(this.isPaused);
     if (this.isPaused) {
-      this.scene.pause(targetLevel);
+      this.scene.pause("PlayScene");
     } else {
-      this.scene.resume(targetLevel);
+      this.scene.resume("PlayScene");
     }
   }
 }

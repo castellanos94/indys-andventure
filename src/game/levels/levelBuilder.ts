@@ -1,14 +1,15 @@
 import Phaser from "phaser";
 import { Player } from "../entities/Player";
-import { DAMAGE_SLIME, DAMAGE_TROLL, gameState } from "../state/GameState";
+import { DAMAGE_BAT, DAMAGE_SLIME, DAMAGE_TROLL, gameState } from "../state/GameState";
 import { sfx } from "../audio/RetroSfx";
+import type { EnemyKind } from "../types/level";
 
 export const TILE_SIZE = 32;
 
 export interface EnemyConfig {
-  kind: "slime" | "troll";
+  kind: EnemyKind;
   sprite: Phaser.Physics.Arcade.Sprite;
-  patrolAxis: "x" | "y";
+  patrolAxis: "x" | "y" | "diag";
   speed: number;
   aggroRadius: number;
   damage: number;
@@ -17,19 +18,23 @@ export interface EnemyConfig {
 
 export interface TileMapBuildResult {
   walls: Phaser.Physics.Arcade.StaticGroup;
+  crackedWalls: Phaser.Physics.Arcade.StaticGroup;
+  gates: Phaser.Physics.Arcade.StaticGroup;
   worldWidth: number;
   worldHeight: number;
 }
 
 /**
  * Builds a tiled room/area from an ASCII grid.
- * '#' = solid obstacle/wall, '.' = walkable floor
+ * '#' = solid obstacle/wall, 'c' = cracked secret wall, '=' = plate-controlled gate, '.' = walkable floor
  */
 export function buildGridMap(
   scene: Phaser.Scene,
   layout: string[],
   floorTexture: string,
-  wallTexture: string
+  wallTexture: string,
+  floorTint?: number,
+  wallTint?: number
 ): TileMapBuildResult {
   const rows = layout.length;
   const cols = layout[0]?.length ?? 0;
@@ -39,6 +44,8 @@ export function buildGridMap(
   scene.physics.world.setBounds(0, 0, worldWidth, worldHeight);
 
   const walls = scene.physics.add.staticGroup();
+  const crackedWalls = scene.physics.add.staticGroup();
+  const gates = scene.physics.add.staticGroup();
 
   for (let r = 0; r < rows; r++) {
     const line = layout[r];
@@ -46,32 +53,58 @@ export function buildGridMap(
       const x = c * TILE_SIZE + TILE_SIZE / 2;
       const y = r * TILE_SIZE + TILE_SIZE / 2;
 
-      scene.add.image(x, y, floorTexture).setDepth(0);
+      const floor = scene.add.image(x, y, floorTexture).setDepth(0);
+      if (floorTint !== undefined) floor.setTint(floorTint);
 
-      if (line[c] === "#") {
+      const cell = line[c];
+      if (cell === "#") {
         const wall = walls.create(x, y, wallTexture) as Phaser.Physics.Arcade.Sprite;
         wall.setDepth(4);
+        if (wallTint !== undefined) wall.setTint(wallTint);
         wall.refreshBody();
+      } else if (cell === "c") {
+        const secret = crackedWalls.create(x, y, "tile_cracked_wall") as Phaser.Physics.Arcade.Sprite;
+        secret.setDepth(4);
+        if (wallTint !== undefined) secret.setTint(wallTint);
+        secret.refreshBody();
+      } else if (cell === "=") {
+        const gate = gates.create(x, y, "gate_closed") as Phaser.Physics.Arcade.Sprite;
+        gate.setDepth(5);
+        gate.refreshBody();
       }
     }
   }
 
-  return { walls, worldWidth, worldHeight };
+  return { walls, crackedWalls, gates, worldWidth, worldHeight };
 }
 
 export function spawnEnemy(
   scene: Phaser.Scene,
   x: number,
   y: number,
-  kind: "slime" | "troll",
-  patrolAxis: "x" | "y",
+  kind: EnemyKind,
+  patrolAxis: "x" | "y" | "diag",
   speed: number,
   aggroRadius = 0
 ): EnemyConfig {
-  const texture = kind === "slime" ? "slime" : "troll";
-  const anim = kind === "slime" ? "slime-hop" : "troll-walk";
-  const sprite = scene.physics.add.sprite(x, y, texture, 0).setDepth(8);
-  sprite.play(anim);
+  const textureMap: Record<EnemyKind, string> = {
+    slime: "slime",
+    bat: "bat",
+    troll: "troll",
+  };
+  const animMap: Record<EnemyKind, string> = {
+    slime: "slime-hop",
+    bat: "bat-fly",
+    troll: "troll-walk",
+  };
+  const damageMap: Record<EnemyKind, number> = {
+    slime: DAMAGE_SLIME,
+    bat: DAMAGE_BAT,
+    troll: DAMAGE_TROLL,
+  };
+
+  const sprite = scene.physics.add.sprite(x, y, textureMap[kind], 0).setDepth(8);
+  sprite.play(animMap[kind]);
   sprite.setCollideWorldBounds(true);
   sprite.setBounce(1, 1);
 
@@ -79,6 +112,9 @@ export function spawnEnemy(
   if (kind === "slime") {
     body.setSize(22, 16);
     body.setOffset(5, 10);
+  } else if (kind === "bat") {
+    body.setSize(20, 16);
+    body.setOffset(6, 8);
   } else {
     body.setSize(22, 24);
     body.setOffset(5, 6);
@@ -86,12 +122,21 @@ export function spawnEnemy(
 
   if (patrolAxis === "x") {
     sprite.setVelocity(speed, 0);
-  } else {
+  } else if (patrolAxis === "y") {
     sprite.setVelocity(0, speed);
+  } else {
+    sprite.setVelocity(speed * 0.75, speed * 0.65);
   }
 
-  const damage = kind === "slime" ? DAMAGE_SLIME : DAMAGE_TROLL;
-  return { kind, sprite, patrolAxis, speed: Math.abs(speed), aggroRadius, damage, pausedUntil: 0 };
+  return {
+    kind,
+    sprite,
+    patrolAxis,
+    speed: Math.abs(speed),
+    aggroRadius,
+    damage: damageMap[kind],
+    pausedUntil: 0,
+  };
 }
 
 export function updateEnemyBehavior(
@@ -112,24 +157,28 @@ export function updateEnemyBehavior(
       const dist = Phaser.Math.Distance.Between(enemy.sprite.x, enemy.sprite.y, targetX, targetY);
       if (dist <= enemy.aggroRadius) {
         const angle = Phaser.Math.Angle.Between(enemy.sprite.x, enemy.sprite.y, targetX, targetY);
-        const chaseSpeed = enemy.speed * 1.12;
+        const chaseMult = enemy.kind === "bat" ? 1.25 : 1.12;
+        const chaseSpeed = enemy.speed * chaseMult;
         body.setVelocity(Math.cos(angle) * chaseSpeed, Math.sin(angle) * chaseSpeed);
-        enemy.sprite.setTint(0xffb3b3);
+        enemy.sprite.setTint(enemy.kind === "bat" ? 0xd9a6ff : 0xffb3b3);
       } else {
         enemy.sprite.clearTint();
-        if (body.velocity.lengthSq() < 10) {
-          if (enemy.patrolAxis === "x") body.setVelocity(enemy.speed, 0);
-          else body.setVelocity(0, enemy.speed);
-        }
+        ensurePatrolVelocity(enemy, body);
       }
-    } else if (body.velocity.lengthSq() < 10) {
-      if (enemy.patrolAxis === "x") body.setVelocity(enemy.speed, 0);
-      else body.setVelocity(0, enemy.speed);
+    } else {
+      ensurePatrolVelocity(enemy, body);
     }
 
     if (body.velocity.x < -5) enemy.sprite.setFlipX(true);
     else if (body.velocity.x > 5) enemy.sprite.setFlipX(false);
   }
+}
+
+function ensurePatrolVelocity(enemy: EnemyConfig, body: Phaser.Physics.Arcade.Body): void {
+  if (body.velocity.lengthSq() >= 10) return;
+  if (enemy.patrolAxis === "x") body.setVelocity(enemy.speed, 0);
+  else if (enemy.patrolAxis === "y") body.setVelocity(0, enemy.speed);
+  else body.setVelocity(enemy.speed * 0.75, enemy.speed * 0.65);
 }
 
 export function applyEnemyContactDamage(

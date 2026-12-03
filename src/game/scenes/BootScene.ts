@@ -7,6 +7,8 @@ export class BootScene extends Phaser.Scene {
   }
 
   preload(): void {
+    this.load.image("portrait_chei", "assets/portraits/chei.png");
+    this.load.image("portrait_mahala", "assets/portraits/mahala.png");
     this.load.image("portrait_ikki", "assets/cats/ikki.png");
     this.load.image("portrait_jinora", "assets/cats/jinora.png");
     this.load.image("portrait_meelo", "assets/cats/meelo.png");

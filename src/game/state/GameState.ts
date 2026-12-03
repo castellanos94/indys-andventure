@@ -5,7 +5,64 @@ export const GAME_EVENTS = new Phaser.Events.EventEmitter();
 export const HEART_UNITS = 6;
 export const MAX_HEARTS = 4;
 export const DAMAGE_SLIME = 2; // 1/3 heart
+export const DAMAGE_BAT = 2; // 1/3 heart
 export const DAMAGE_TROLL = 3; // 1/2 heart
+
+export type CatId = "ikki" | "jinora" | "meelo" | "pantalones";
+
+export interface CompanionMeta {
+  id: CatId;
+  name: string;
+  role: string;
+  skillName: string;
+  skillSummary: string;
+  portraitKey: string;
+  spriteKey: string;
+  animKey: string;
+}
+
+export const COMPANION_CATALOG: Record<CatId, CompanionMeta> = {
+  ikki: {
+    id: "ikki",
+    name: "Ikki",
+    role: "Exploradora ágil",
+    skillName: "Impulso Felino (CD 6s)",
+    skillSummary: "Recarga tu Dash y acelera el paso 2.5s",
+    portraitKey: "portrait_ikki",
+    spriteKey: "cat_ikki",
+    animKey: "cat-ikki-idle",
+  },
+  jinora: {
+    id: "jinora",
+    name: "Jinora",
+    role: "Rastreadora de secretos",
+    skillName: "Ojo de Cazadora (CD 8s)",
+    skillSummary: "Señala llaves, piezas y muros secretos",
+    portraitKey: "portrait_jinora",
+    spriteKey: "cat_jinora",
+    animKey: "cat-jinora-idle",
+  },
+  meelo: {
+    id: "meelo",
+    name: "Meelo",
+    role: "Centinela protector",
+    skillName: "Maullido Guardián (CD 10s)",
+    skillSummary: "Empuja y aturde 1.8s a enemigos cercanos",
+    portraitKey: "portrait_meelo",
+    spriteKey: "cat_meelo",
+    animKey: "cat-meelo-idle",
+  },
+  pantalones: {
+    id: "pantalones",
+    name: "Pantalones",
+    role: "Guardián místico",
+    skillName: "Aura Serena (CD 14s)",
+    skillSummary: "Restaura +1/3 corazón (máx. 2 veces/nivel)",
+    portraitKey: "portrait_pantalones",
+    spriteKey: "cat_pantalones",
+    animKey: "cat-pantalones-idle",
+  },
+};
 
 export interface GameProgress {
   hp: number;
@@ -13,9 +70,13 @@ export interface GameProgress {
   level: number;
   levelTitle: string;
   hasKey: boolean;
-  hasRelic: boolean;
+  offeringPieces: number; // 0..3
+  assembledOffering: boolean;
   objective: string;
   catsPetted: number;
+  coins: number;
+  activeCompanion: CatId | null;
+  unlockedCompanions: CatId[];
   muted: boolean;
 }
 
@@ -23,11 +84,15 @@ const DEFAULT_STATE: GameProgress = {
   hp: MAX_HEARTS * HEART_UNITS,
   maxHp: MAX_HEARTS * HEART_UNITS,
   level: 1,
-  levelTitle: "1. La Cámara del Tesoro",
+  levelTitle: "1. Cámara de Entrada",
   hasKey: false,
-  hasRelic: false,
-  objective: "Habla con Ikki [E] y busca la llave dorada",
+  offeringPieces: 0,
+  assembledOffering: false,
+  objective: "Explora el patio tranquilo y habla con Ikki [E]",
   catsPetted: 0,
+  coins: 0,
+  activeCompanion: null,
+  unlockedCompanions: [],
   muted: false,
 };
 
@@ -47,7 +112,7 @@ export function formatHearts(units: number): string {
 }
 
 class GameStateStore {
-  private state: GameProgress = { ...DEFAULT_STATE };
+  private state: GameProgress = { ...DEFAULT_STATE, unlockedCompanions: [] };
 
   get snapshot(): Readonly<GameProgress> {
     return this.state;
@@ -55,12 +120,16 @@ class GameStateStore {
 
   resetRun(): void {
     const muted = this.state.muted;
-    this.state = { ...DEFAULT_STATE, muted };
+    this.state = {
+      ...DEFAULT_STATE,
+      unlockedCompanions: [],
+      muted,
+    };
     this.emit();
   }
 
   enterLevel(level: number, levelTitle: string, objective: string): void {
-    // Keep persistent HP and catsPetted when advancing between levels
+    // Keep persistent HP, offeringPieces, activeCompanion, coins, and catsPetted
     this.state.level = level;
     this.state.levelTitle = levelTitle;
     this.state.objective = objective;
@@ -78,9 +147,31 @@ class GameStateStore {
     this.emit();
   }
 
-  collectRelic(): void {
-    this.state.hasRelic = true;
+  collectPiece(): void {
+    this.state.offeringPieces = Math.min(3, this.state.offeringPieces + 1);
     this.emit();
+  }
+
+  addCoins(amount: number): void {
+    this.state.coins += amount;
+    this.emit();
+  }
+
+  unlockCompanion(cat: CatId): void {
+    if (!this.state.unlockedCompanions.includes(cat)) {
+      this.state.unlockedCompanions = [...this.state.unlockedCompanions, cat];
+      if (!this.state.activeCompanion) {
+        this.state.activeCompanion = cat;
+      }
+      this.emit();
+    }
+  }
+
+  setActiveCompanion(cat: CatId): void {
+    if (this.state.unlockedCompanions.includes(cat)) {
+      this.state.activeCompanion = cat;
+      this.emit();
+    }
   }
 
   damage(units: number): number {
@@ -89,11 +180,15 @@ class GameStateStore {
     return this.state.hp;
   }
 
-  healHearts(hearts: number): boolean {
+  healUnits(units: number): boolean {
     if (this.state.hp >= this.state.maxHp) return false;
-    this.state.hp = Math.min(this.state.maxHp, this.state.hp + Math.round(hearts * HEART_UNITS));
+    this.state.hp = Math.min(this.state.maxHp, this.state.hp + units);
     this.emit();
     return true;
+  }
+
+  healHearts(hearts: number): boolean {
+    return this.healUnits(Math.round(hearts * HEART_UNITS));
   }
 
   incrementCatsPetted(): void {
