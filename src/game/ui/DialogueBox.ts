@@ -33,7 +33,7 @@ export class DialogueBox {
     this.container = scene.add.container(boxX, boxY).setDepth(50).setVisible(false);
     this.container.setScrollFactor(0);
 
-    const bg = scene.add.graphics();
+    const bg = scene.add.graphics().setScrollFactor(0);
     bg.fillStyle(0x101322, 0.94);
     bg.lineStyle(3, 0xf5c542, 1);
     bg.fillRoundedRect(0, 0, boxW, boxH, 8);
@@ -67,7 +67,7 @@ export class DialogueBox {
     });
     this.container.add(this.bodyText);
 
-    this.hintText = scene.add.text(boxW - 16, boxH - 14, "[E / Espacio] Continuar ▶", {
+    this.hintText = scene.add.text(boxW - 16, boxH - 14, "Tocar / [E / Espacio] Continuar ▶", {
       fontFamily: "Trebuchet MS, sans-serif",
       fontSize: "11px",
       color: "#a7b1c2",
@@ -75,11 +75,19 @@ export class DialogueBox {
     this.hintText.setOrigin(1, 1);
     this.container.add(this.hintText);
 
-    // Allow clicking the dialogue box to advance
-    bg.setInteractive(new Phaser.Geom.Rectangle(0, 0, boxW, boxH), Phaser.Geom.Rectangle.Contains);
-    bg.on("pointerdown", () => {
+    // Full playfield tap target below the top HUD bar (setScrollFactor(0) directly on child for hitTest)
+    const tapZone = scene.add
+      .zone(-boxX, 46 - boxY, width, height - 46)
+      .setOrigin(0)
+      .setScrollFactor(0)
+      .setInteractive({ useHandCursor: true });
+    tapZone.on("pointerdown", () => {
       if (this.active) this.advance();
     });
+    this.container.add(tapZone);
+    this.container.setScrollFactor(0);
+
+    GAME_EVENTS.emit("dialogueState", false);
   }
 
   get isOpen(): boolean {
@@ -116,7 +124,9 @@ export class DialogueBox {
       this.portrait.setVisible(false);
     }
     this.hintText.setText(
-      this.queue.length > 1 ? "[E / Espacio] Siguiente ▶" : "[E / Espacio] Cerrar ✕"
+      this.queue.length > 1
+        ? "Tocar / [E / Espacio] Siguiente ▶"
+        : "Tocar / [E / Espacio] Cerrar ✕"
     );
     sfx.dialogueBlip();
   }

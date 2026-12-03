@@ -19,7 +19,8 @@ export class TouchControls {
 
   private joystickPointerId: number | null = null;
   private enabled = false;
-  private hiddenByOverlay = false;
+  private hiddenByPause = false;
+  private hiddenByDialogue = false;
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
@@ -120,7 +121,16 @@ export class TouchControls {
   }
 
   setOverlayHidden(hidden: boolean): void {
-    this.hiddenByOverlay = hidden;
+    this.hiddenByPause = hidden;
+    if (hidden) {
+      this.releaseJoystick();
+      virtualInput.clearAll();
+    }
+    this.refreshVisibility();
+  }
+
+  private setDialogueHidden(hidden: boolean): void {
+    this.hiddenByDialogue = hidden;
     if (hidden) {
       this.releaseJoystick();
       virtualInput.clearAll();
@@ -129,7 +139,7 @@ export class TouchControls {
   }
 
   private refreshVisibility(): void {
-    this.container.setVisible(this.enabled && !this.hiddenByOverlay);
+    this.container.setVisible(this.enabled && !this.hiddenByPause && !this.hiddenByDialogue);
     const hasComp = Boolean(gameState.snapshot.activeCompanion);
     this.skillBg.setVisible(hasComp);
     this.skillLabel.setVisible(hasComp);
@@ -190,7 +200,7 @@ export class TouchControls {
       }
     };
 
-    const onDialogue = (open: boolean): void => this.setOverlayHidden(open);
+    const onDialogue = (open: boolean): void => this.setDialogueHidden(open);
     const onInteractHint = (inRange: boolean): void => {
       this.interactGroup.setVisible(inRange);
     };
