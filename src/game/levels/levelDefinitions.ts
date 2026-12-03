@@ -175,7 +175,7 @@ export const LEVEL_DEFINITIONS: Record<number, LevelDefinition> = {
       { tx: 17, ty: 6, drop: "coin" },
       { tx: 27, ty: 8, drop: "mini_heart" },
     ],
-    treats: [{ tx: 2, ty: 12 }],
+    treats: [{ tx: 17, ty: 12 }],
     torches: [
       { tx: 2, ty: 16 },
       { tx: 14, ty: 19 },
@@ -334,7 +334,7 @@ export const LEVEL_DEFINITIONS: Record<number, LevelDefinition> = {
 
   3: {
     id: 3,
-    nextLevelId: null, // Chapter 2 begins in Sprint 3
+    nextLevelId: 4,
     chapterLabel: "Capítulo 1: Las Ruinas del Sello",
     title: "3. Santuario de la Reliquia",
     biome: "dungeon",
@@ -443,6 +443,666 @@ export const LEVEL_DEFINITIONS: Record<number, LevelDefinition> = {
       speaker: "Mahala",
       portraitKey: "portrait_mahala",
       text: "¡Venciste al Slime Gigante y recuperaste el Fragmento de Agua! Ya saliste de las ruinas subterráneas. En el Bosque Petrificado nos espera la última pieza: el Fragmento de Luz.",
+    },
+  },
+
+  // ===================== CAPÍTULO 2: EL BOSQUE PETRIFICADO =====================
+
+  4: {
+    id: 4,
+    nextLevelId: 5,
+    chapterLabel: "Capítulo 2: El Bosque Petrificado",
+    title: "4. Sendero de Musgo",
+    biome: "forest",
+    initialObjective: "Cruza el bosque y busca la llave entre las ruinas",
+    map: [
+      "##########################################", // 0
+      "##########################################", // 1
+      "#..........#.................#...........#", // 2
+      "#..##......#......###........#......##...#", // 3
+      "#..##.............###...............##...#", // 4
+      "#..........#.................#...........#", // 5
+      "######..#########.....#############..#####", // 6
+      "#........................................#", // 7
+      "#....####............####..........####..#", // 8
+      "#........................................#", // 9
+      "#..........##....................##......#", // 10
+      "#..........##....................##......#", // 11
+      "#........................................#", // 12
+      "#####..##########.....##########..########", // 13
+      "#................#.......................#", // 14
+      "#................#.......................#", // 15
+      "#....###.........#........###............#", // 16
+      "#....###..................###.......##...#", // 17
+      "#................#..................##...#", // 18
+      "#####..###########....####################", // 19
+      "#........................................#", // 20
+      "#.........####............####...........#", // 21
+      "#........................................#", // 22
+      "#....##............................##....#", // 23
+      "#....##............................##....#", // 24
+      "#........................................#", // 25
+      "#........................................#", // 26
+      "##########################################", // 27
+    ],
+    playerSpawn: { tx: 4, ty: 25 },
+    cats: [
+      {
+        id: "meelo",
+        tx: 14,
+        ty: 24,
+        label: "Meelo",
+        healHeartsOnFirstTalk: 2,
+        initialDialogue: [
+          {
+            speaker: "Meelo",
+            portraitKey: "portrait_meelo",
+            text: "El bosque está medio petrificado desde que faltó la ofrenda. Los Trolls de Piedra patrullan estos senderos y embisten si te acercas demasiado.",
+          },
+          {
+            speaker: "Meelo",
+            portraitKey: "portrait_meelo",
+            text: "Usa los árboles para cubrirte, esquiva con [Shift] o atúrdalos si me llevas contigo [Q].",
+          },
+        ],
+        repeatDialogue: [
+          {
+            speaker: "Meelo",
+            portraitKey: "portrait_meelo",
+            text: "La llave del paso hacia el río está al noreste del bosque. ¡Cuidado en el claro central!",
+          },
+        ],
+      },
+    ],
+    enemies: [
+      { kind: "troll", tx: 22, ty: 22, patrolAxis: "x", speed: 66, aggroRadius: 95 },
+      { kind: "troll", tx: 10, ty: 15, patrolAxis: "y", speed: 66, aggroRadius: 92 },
+      { kind: "troll", tx: 29, ty: 15, patrolAxis: "x", speed: -70, aggroRadius: 95 },
+      { kind: "troll", tx: 20, ty: 9, patrolAxis: "x", speed: 70, aggroRadius: 95 },
+      { kind: "bat", tx: 36, ty: 9, patrolAxis: "diag", speed: 88, aggroRadius: 110 },
+    ],
+    jars: [
+      { tx: 2, ty: 22, drop: "mini_heart" },
+      { tx: 38, ty: 22, drop: "coin" },
+      { tx: 20, ty: 15, drop: "mini_heart" },
+      { tx: 13, ty: 4, drop: "coin" },
+      { tx: 32, ty: 4, drop: "mini_heart" },
+    ],
+    treats: [{ tx: 39, ty: 17 }],
+    keyPos: { tx: 39, ty: 4 },
+    doorPos: { tx: 7, ty: 3, requiresKey: true, requiresPiece: false },
+    transitionNote: {
+      heading: "Sendero de Musgo superado",
+      speaker: "Mahala",
+      portraitKey: "portrait_mahala",
+      text: "Avanzas muy rápido por el bosque, Chei. Más adelante el río antiguo corta las ruinas y los Espíritus de Espinas lanzan proyectiles desde la maleza; busca las palancas para desplegar los puentes.",
+    },
+  },
+
+  5: {
+    id: 5,
+    nextLevelId: 6,
+    chapterLabel: "Capítulo 2: El Bosque Petrificado",
+    title: "5. Ruinas del Río",
+    biome: "forest",
+    floorTint: 0xd4ebd8,
+    initialObjective: "Activa las 2 palancas para desplegar los puentes del río",
+    map: [
+      "##########################################", // 0
+      "##########################################", // 1
+      "#..........#..................#..........#", // 2
+      "#..........#..................#..........#", // 3
+      "#....##............................##....#", // 4
+      "#....##............................##....#", // 5
+      "#........................................#", // 6
+      "#..........###............###............#", // 7
+      "~~~~~~~~~~~~~~~~bb~~~~~~bb~~~~~~~~~~~~~~~~", // 8 (river + 2 bridges)
+      "~~~~~~~~~~~~~~~~bb~~~~~~bb~~~~~~~~~~~~~~~~", // 9 (river + 2 bridges)
+      "#........................................#", // 10
+      "#....###..........................###....#", // 11
+      "#....###..........................###....#", // 12
+      "#...............##....##.................#", // 13
+      "#...............##....##.................#", // 14
+      "#........................................#", // 15
+      "######..###########..###########..########", // 16
+      "#................#......#................#", // 17
+      "#................#......#................#", // 18
+      "#....##..........#......#..........##....#", // 19
+      "#....##............................##....#", // 20
+      "#................#......#................#", // 21
+      "#................#......#................#", // 22
+      "#........................................#", // 23
+      "#..........###............###............#", // 24
+      "#........................................#", // 25
+      "#........................................#", // 26
+      "##########################################", // 27
+    ],
+    playerSpawn: { tx: 20, ty: 25 },
+    cats: [
+      {
+        id: "jinora",
+        tx: 13,
+        ty: 25,
+        label: "Jinora",
+        initialDialogue: [
+          {
+            speaker: "Jinora",
+            portraitKey: "portrait_jinora",
+            text: "Hay un espíritu oculto entre los árboles que dispara espinas lentas. Usa las ruinas de piedra como escudo y cruza con Dash.",
+          },
+        ],
+        repeatDialogue: [
+          {
+            speaker: "Jinora",
+            portraitKey: "portrait_jinora",
+            text: "Las 2 palancas están al oeste y este del bosque, antes del río. ¡Golpéalas con [J] o acércate con [E]!",
+          },
+        ],
+      },
+    ],
+    levers: [
+      { tx: 3, ty: 19 },
+      { tx: 38, ty: 19 },
+    ],
+    enemies: [
+      { kind: "thorn_spirit", tx: 8, ty: 12, patrolAxis: "x", speed: 0 },
+      { kind: "thorn_spirit", tx: 33, ty: 12, patrolAxis: "x", speed: 0 },
+      { kind: "thorn_spirit", tx: 20, ty: 4, patrolAxis: "x", speed: 0 },
+      { kind: "troll", tx: 20, ty: 14, patrolAxis: "x", speed: 68, aggroRadius: 92 },
+      { kind: "bat", tx: 10, ty: 6, patrolAxis: "diag", speed: 88, aggroRadius: 110 },
+    ],
+    jars: [
+      { tx: 2, ty: 24, drop: "mini_heart" },
+      { tx: 39, ty: 24, drop: "coin" },
+      { tx: 28, ty: 13, drop: "mini_heart" },
+      { tx: 3, ty: 5, drop: "coin" },
+      { tx: 38, ty: 5, drop: "mini_heart" },
+    ],
+    treats: [{ tx: 2, ty: 3 }],
+    piece: {
+      tx: 20,
+      ty: 3,
+      name: "Fragmento de Luz",
+      textureKey: "piece_light",
+      pickupDialogue: [
+        {
+          speaker: "Chei",
+          portraitKey: "portrait_chei",
+          text: "¡El Fragmento de Luz! Con Raíz, Agua y Luz ya tenemos las 3 piezas. ¡Es hora de ir al Claro de la Fogata con Mahala!",
+        },
+      ],
+    },
+    doorPos: { tx: 35, ty: 3, requiresKey: false, requiresPiece: true },
+    transitionNote: {
+      heading: "3.ª Pieza Recuperada: Fragmento de Luz",
+      speaker: "Mahala",
+      portraitKey: "portrait_mahala",
+      text: "¡Tienes los 3 fragmentos, Chei! Raíz, Agua y Luz están completos. Te espero junto a la fogata sagrada en el Claro para ensamblar la ofrenda.",
+    },
+  },
+
+  6: {
+    id: 6,
+    nextLevelId: 7,
+    chapterLabel: "Capítulo 2: El Bosque Petrificado",
+    title: "6. Claro de la Fogata",
+    biome: "forest",
+    floorTint: 0xffe4b8,
+    initialObjective: "Supera la emboscada y reúnete con Mahala junto a la fogata [E]",
+    // 38 columns x 26 rows
+    map: [
+      "######################################", // 0
+      "######################################", // 1
+      "#..........#..............#..........#", // 2
+      "#..........#..............#..........#", // 3
+      "#....................................#", // 4
+      "#....##........................##....#", // 5
+      "#....##........................##....#", // 6
+      "#....................................#", // 7
+      "######..######################..######", // 8
+      "#....................................#", // 9
+      "#.......###................###.......#", // 10
+      "#.......###................###.......#", // 11
+      "#....................................#", // 12
+      "#..............##....##..............#", // 13
+      "#..............##....##..............#", // 14
+      "#....................................#", // 15
+      "######..######################..######", // 16
+      "#....................................#", // 17
+      "#....###......................###....#", // 18
+      "#....................................#", // 19
+      "#...........##..........##...........#", // 20
+      "#...........##..........##...........#", // 21
+      "#....................................#", // 22
+      "#....................................#", // 23
+      "#....................................#", // 24
+      "######################################", // 25
+    ],
+    playerSpawn: { tx: 18, ty: 23 },
+    cats: [
+      {
+        id: "pantalones",
+        tx: 23,
+        ty: 4,
+        label: "Pantalones",
+        initialDialogue: [
+          {
+            speaker: "Pantalones",
+            portraitKey: "portrait_pantalones",
+            text: "El sello subterráneo ha respondido al llamado de la ofrenda. El camino a las Catacumbas Rúnicas está abierto, pero sus guardianes pondrán a prueba tu determinación.",
+          },
+        ],
+        repeatDialogue: [
+          {
+            speaker: "Pantalones",
+            portraitKey: "portrait_pantalones",
+            text: "Cruza el portal del norte cuando estés listo para descender a las Catacumbas.",
+          },
+        ],
+      },
+    ],
+    assemblyCamp: {
+      tx: 20,
+      ty: 5,
+      dialogue: [
+        {
+          speaker: "Mahala",
+          portraitKey: "portrait_mahala",
+          text: "¡Lo lograste, Chei! Raíz, Agua y Luz... las tres piezas encajan exactamente como decían los grabados del santuario. Acércalas al fuego sagrado para unirlas.",
+        },
+        {
+          speaker: "Pantalones",
+          portraitKey: "portrait_pantalones",
+          text: "El sello subterráneo ha respondido al llamado de la ofrenda. El camino a las Catacumbas Rúnicas está abierto, pero sus guardianes pondrán a prueba tu determinación.",
+        },
+        {
+          speaker: "Mahala",
+          portraitKey: "portrait_mahala",
+          text: "Yo coordinaré el campamento y mantendré estable el vínculo de la reliquia mientras despejas los cristales rúnicos abajo. ¡Nos veremos en la antecámara!",
+        },
+      ],
+    },
+    enemies: [
+      { kind: "troll", tx: 10, ty: 19, patrolAxis: "x", speed: 68, aggroRadius: 96 },
+      { kind: "troll", tx: 27, ty: 19, patrolAxis: "x", speed: -68, aggroRadius: 96 },
+      { kind: "thorn_spirit", tx: 5, ty: 12, patrolAxis: "x", speed: 0 },
+      { kind: "thorn_spirit", tx: 32, ty: 12, patrolAxis: "x", speed: 0 },
+      { kind: "troll", tx: 18, ty: 11, patrolAxis: "x", speed: 70, aggroRadius: 92 },
+    ],
+    jars: [
+      { tx: 3, ty: 22, drop: "mini_heart" },
+      { tx: 34, ty: 22, drop: "mini_heart" },
+      { tx: 18, ty: 15, drop: "coin" },
+      { tx: 4, ty: 3, drop: "mini_heart" },
+    ],
+    treats: [{ tx: 34, ty: 3 }],
+    doorPos: { tx: 18, ty: 2, requiresKey: false, requiresPiece: false, requiresAssembly: true },
+    transitionNote: {
+      heading: "Capítulo 2 Completado · Ofrenda Ensamblada",
+      speaker: "Mahala",
+      portraitKey: "portrait_mahala",
+      text: "El Corazón del Valle vuelve a latir unido. Ahora comienza el Capítulo 3 en las Catacumbas Rúnicas: ten cuidado con los pinchos temporizados y las Armaduras Rúnicas que bloquean por delante.",
+    },
+  },
+
+  // ===================== CAPÍTULO 3: LAS CATACUMBAS RÚNICAS =====================
+
+  7: {
+    id: 7,
+    nextLevelId: 8,
+    chapterLabel: "Capítulo 3: Las Catacumbas Rúnicas",
+    title: "7. Corredor de Pinchos",
+    biome: "catacombs",
+    initialObjective: "Cruza los pinchos con ritmo y busca la llave de las catacumbas",
+    // 44 columns x 30 rows
+    map: [
+      "############################################", // 0
+      "############################################", // 1
+      "#..........#....................#..........#", // 2
+      "#..........#....................#..........#", // 3
+      "#....##....#......###..###......#....##....#", // 4
+      "#....##...........###..###...........##....#", // 5
+      "#..........#....................#..........#", // 6
+      "#####ss########..##########..########ss#####", // 7
+      "#..........................................#", // 8
+      "#.......ss........................ss.......#", // 9
+      "#.......ss........................ss.......#", // 10
+      "#..........................................#", // 11
+      "#....####.......###....###.......####......#", // 12
+      "#...............###....###.................#", // 13
+      "#####..##############..##############..#####", // 14
+      "#..........................................#", // 15
+      "#........ss..........ss..........ss........#", // 16
+      "#........ss..........ss..........ss........#", // 17
+      "#..........................................#", // 18
+      "#....##.............####.............##....#", // 19
+      "#....##.............####.............##....#", // 20
+      "#..........................................#", // 21
+      "#######ss##########......##########ss#######", // 22
+      "#..........................................#", // 23
+      "#.................##....##.................#", // 24
+      "#.................##....##.................#", // 25
+      "#..........................................#", // 26
+      "#..........................................#", // 27
+      "#..........................................#", // 28
+      "############################################", // 29
+    ],
+    playerSpawn: { tx: 22, ty: 27 },
+    cats: [
+      {
+        id: "meelo",
+        tx: 16,
+        ty: 27,
+        label: "Meelo",
+        healHeartsOnFirstTalk: 2,
+        initialDialogue: [
+          {
+            speaker: "Meelo",
+            portraitKey: "portrait_meelo",
+            text: "Las Armaduras Rúnicas de estas catacumbas tienen escudo frontal: si golpeas de frente lo bloquearán.",
+          },
+          {
+            speaker: "Meelo",
+            portraitKey: "portrait_meelo",
+            text: "Rodéalas con Dash [Shift] para atacar por la espalda, o usa mi Maullido Guardián [Q] para aturdirlas.",
+          },
+        ],
+        repeatDialogue: [
+          {
+            speaker: "Meelo",
+            portraitKey: "portrait_meelo",
+            text: "Observa cuando los pinchos del suelo brillen en naranja: ese es el aviso antes de que salgan.",
+          },
+        ],
+      },
+    ],
+    enemies: [
+      { kind: "rune_armor", tx: 10, ty: 20, patrolAxis: "x", speed: 88, aggroRadius: 110 },
+      { kind: "rune_armor", tx: 33, ty: 20, patrolAxis: "x", speed: -88, aggroRadius: 110 },
+      { kind: "rune_armor", tx: 22, ty: 10, patrolAxis: "x", speed: 92, aggroRadius: 115 },
+      { kind: "bat", tx: 22, ty: 6, patrolAxis: "diag", speed: 95, aggroRadius: 120 },
+    ],
+    jars: [
+      { tx: 3, ty: 25, drop: "mini_heart" },
+      { tx: 40, ty: 25, drop: "coin" },
+      { tx: 15, ty: 16, drop: "mini_heart" },
+      { tx: 29, ty: 16, drop: "coin" },
+      { tx: 39, ty: 3, drop: "mini_heart" },
+    ],
+    treats: [{ tx: 3, ty: 16 }],
+    torches: [
+      { tx: 18, ty: 25 },
+      { tx: 26, ty: 25 },
+      { tx: 16, ty: 13 },
+      { tx: 27, ty: 13 },
+      { tx: 8, ty: 3 },
+      { tx: 35, ty: 3 },
+    ],
+    keyPos: { tx: 40, ty: 3 },
+    doorPos: { tx: 4, ty: 3, requiresKey: true, requiresPiece: false },
+    transitionNote: {
+      heading: "Corredor de Pinchos superado",
+      speaker: "Mahala",
+      portraitKey: "portrait_mahala",
+      text: "La reliquia vibra cada vez más fuerte. En el Salón de los Cristales deberás encender los 3 cristales rúnicos con tu arma mientras esquivas las Calaveras Rúnicas.",
+    },
+  },
+
+  8: {
+    id: 8,
+    nextLevelId: 9,
+    chapterLabel: "Capítulo 3: Las Catacumbas Rúnicas",
+    title: "8. Salón de los Cristales",
+    biome: "catacombs",
+    floorTint: 0xc2d4ff,
+    initialObjective: "Enciende los 3 cristales rúnicos golpeándolos con [J]",
+    // 44 columns x 30 rows
+    map: [
+      "############################################", // 0
+      "############################################", // 1
+      "#..........#....................#..........#", // 2
+      "#..........#....................#..........#", // 3
+      "#....##............##..##............##....#", // 4
+      "#....##............##..##............##....#", // 5
+      "#..........#....................#..........#", // 6
+      "#####..###########..~~~~..###########..#####", // 7
+      "#...................~~~~...................#", // 8
+      "#.....sss...........~~~~...........sss.....#", // 9
+      "#.....sss...........~~~~...........sss.....#", // 10
+      "#..........................................#", // 11
+      "#....####...........####...........####....#", // 12
+      "#..........................................#", // 13
+      "#####..#####..################..#####..#####", // 14
+      "#.............#..............#.............#", // 15
+      "#.............#..............#.............#", // 16
+      "#....##.......#.....####.....#.......##....#", // 17
+      "#....##.......#.....####.....#.......##....#", // 18
+      "#.............#..............#.............#", // 19
+      "#...................ssss...................#", // 20
+      "#..........................................#", // 21
+      "#####..###########........###########..#####", // 22
+      "#..........................................#", // 23
+      "#....###...........##..##...........###....#", // 24
+      "#....###...........##..##...........###....#", // 25
+      "#..........................................#", // 26
+      "#..........................................#", // 27
+      "#..........................................#", // 28
+      "############################################", // 29
+    ],
+    playerSpawn: { tx: 22, ty: 27 },
+    cats: [
+      {
+        id: "jinora",
+        tx: 16,
+        ty: 27,
+        label: "Jinora",
+        initialDialogue: [
+          {
+            speaker: "Jinora",
+            portraitKey: "portrait_jinora",
+            text: "Las Calaveras Rúnicas flotan sobre los fosos y disparan 4 orbes en cruz. Golpea los 3 cristales con [J] para abrir la salida.",
+          },
+        ],
+        repeatDialogue: [
+          {
+            speaker: "Jinora",
+            portraitKey: "portrait_jinora",
+            text: "Usa mi Ojo de Cazadora [Q] si quieres localizar el cristal apagado más cercano.",
+          },
+        ],
+      },
+    ],
+    crystals: [
+      { tx: 4, ty: 18 },
+      { tx: 39, ty: 18 },
+      { tx: 22, ty: 3 },
+    ],
+    enemies: [
+      { kind: "rune_skull", tx: 21, ty: 11, patrolAxis: "y", speed: 58 },
+      { kind: "rune_skull", tx: 8, ty: 16, patrolAxis: "x", speed: 65 },
+      { kind: "rune_skull", tx: 35, ty: 16, patrolAxis: "x", speed: -65 },
+      { kind: "rune_armor", tx: 22, ty: 13, patrolAxis: "x", speed: 92, aggroRadius: 115 },
+      { kind: "rune_armor", tx: 12, ty: 5, patrolAxis: "y", speed: 86, aggroRadius: 105 },
+    ],
+    jars: [
+      { tx: 3, ty: 26, drop: "mini_heart" },
+      { tx: 40, ty: 26, drop: "mini_heart" },
+      { tx: 21, ty: 15, drop: "coin" },
+      { tx: 38, ty: 3, drop: "mini_heart" },
+    ],
+    treats: [{ tx: 22, ty: 16 }],
+    torches: [
+      { tx: 13, ty: 15 },
+      { tx: 30, ty: 15 },
+      { tx: 10, ty: 3 },
+      { tx: 33, ty: 3 },
+    ],
+    doorPos: { tx: 4, ty: 3, requiresKey: false, requiresPiece: false, requiresCrystals: true },
+    transitionNote: {
+      heading: "Salón de los Cristales sintonizado",
+      speaker: "Mahala",
+      portraitKey: "portrait_mahala",
+      text: "¡Los tres cristales rúnicos resuenan con el Corazón del Valle! Ya solo queda la Antecámara Sellada antes de enfrentar al Guardián del Altar.",
+    },
+  },
+
+  9: {
+    id: 9,
+    nextLevelId: null, // Sprint 4 adds Level 10 Final Boss!
+    chapterLabel: "Capítulo 3: Las Catacumbas Rúnicas",
+    title: "9. Antecámara Sellada",
+    biome: "catacombs",
+    floorTint: 0xe3cff5,
+    initialObjective: "Activa las placas, consigue la llave maestra y habla con tu equipo",
+    // 44 columns x 30 rows
+    map: [
+      "############################################", // 0
+      "############################################", // 1
+      "#..........#....................#..........#", // 2
+      "#..........#....................#..........#", // 3
+      "#..........######==========######..........#", // 4 (final iron gate to camp & door)
+      "#..........................................#", // 5
+      "#....##...........########...........##....#", // 6
+      "#....##...........########...........##....#", // 7
+      "#..........................................#", // 8
+      "#####..###########........###########..#####", // 9
+      "#................#........#................#", // 10
+      "#......sss.......#........#.......sss......#", // 11
+      "#......sss........................sss......#", // 12
+      "#................#........#................#", // 13
+      "#####..###########..####..###########..#####", // 14
+      "#...................####...................#", // 15
+      "#....###............................###....#", // 16
+      "#....###............................###....#", // 17
+      "#...................ssss...................#", // 18
+      "######..##########........##########..######", // 19
+      "#..........................................#", // 20
+      "#...........###..............###...........#", // 21
+      "#...........###..............###...........#", // 22
+      "#..........................................#", // 23
+      "#....##..............................##....#", // 24
+      "#....##..............................##....#", // 25
+      "#..........................................#", // 26
+      "#..........................................#", // 27
+      "#..........................................#", // 28
+      "############################################", // 29
+    ],
+    playerSpawn: { tx: 22, ty: 27 },
+    cats: [
+      {
+        id: "ikki",
+        tx: 16,
+        ty: 3,
+        label: "Ikki",
+        healHeartsOnFirstTalk: 2,
+        initialDialogue: [
+          {
+            speaker: "Ikki",
+            portraitKey: "portrait_ikki",
+            text: "¡Ya casi llegamos! Toma un respiro antes de entrar al altar, ¿sí?",
+          },
+        ],
+        repeatDialogue: [
+          {
+            speaker: "Ikki",
+            portraitKey: "portrait_ikki",
+            text: "¡Siempre estaremos corriendo contigo, Chei!",
+          },
+        ],
+      },
+      {
+        id: "jinora",
+        tx: 19,
+        ty: 3,
+        label: "Jinora",
+        initialDialogue: [
+          {
+            speaker: "Jinora",
+            portraitKey: "portrait_jinora",
+            text: "El Gólem del altar es enorme, pero parece demasiado pesado para frenar de golpe si embiste...",
+          },
+        ],
+        repeatDialogue: [
+          {
+            speaker: "Jinora",
+            portraitKey: "portrait_jinora",
+            text: "Usa los pilares de la arena a tu favor cuando entres.",
+          },
+        ],
+      },
+      {
+        id: "meelo",
+        tx: 25,
+        ty: 3,
+        label: "Meelo",
+        initialDialogue: [
+          {
+            speaker: "Meelo",
+            portraitKey: "portrait_meelo",
+            text: "Estaremos vigilando la entrada. ¡Ve y demuestra de qué estás hecho!",
+          },
+        ],
+        repeatDialogue: [
+          {
+            speaker: "Meelo",
+            portraitKey: "portrait_meelo",
+            text: "¡Nadie pasará por este umbral mientras estemos aquí!",
+          },
+        ],
+      },
+      {
+        id: "pantalones",
+        tx: 28,
+        ty: 3,
+        label: "Pantalones",
+        initialDialogue: [
+          {
+            speaker: "Pantalones",
+            portraitKey: "portrait_pantalones",
+            text: "Cuando las runas brillen, deposita el Corazón del Valle. El valle entero aguarda tu ofrenda.",
+          },
+        ],
+        repeatDialogue: [
+          {
+            speaker: "Pantalones",
+            portraitKey: "portrait_pantalones",
+            text: "La luz de la ofrenda guiará tu camino hacia el Altar del Guardián.",
+          },
+        ],
+      },
+    ],
+    plates: [
+      { tx: 4, ty: 10 },
+      { tx: 39, ty: 10 },
+    ],
+    enemies: [
+      { kind: "rune_armor", tx: 14, ty: 20, patrolAxis: "x", speed: 94, aggroRadius: 115 },
+      { kind: "rune_armor", tx: 30, ty: 20, patrolAxis: "x", speed: -94, aggroRadius: 115 },
+      { kind: "rune_skull", tx: 22, ty: 12, patrolAxis: "y", speed: 64 },
+      { kind: "rune_armor", tx: 12, ty: 8, patrolAxis: "x", speed: 92, aggroRadius: 110 },
+      { kind: "rune_skull", tx: 31, ty: 8, patrolAxis: "y", speed: -64 },
+    ],
+    jars: [
+      { tx: 3, ty: 26, drop: "mini_heart" },
+      { tx: 40, ty: 26, drop: "mini_heart" },
+      { tx: 22, ty: 16, drop: "mini_heart" },
+      { tx: 3, ty: 3, drop: "coin" },
+      { tx: 40, ty: 3, drop: "mini_heart" },
+    ],
+    treats: [{ tx: 22, ty: 10 }],
+    torches: [
+      { tx: 14, ty: 3 },
+      { tx: 30, ty: 3 },
+      { tx: 8, ty: 15 },
+      { tx: 35, ty: 15 },
+    ],
+    keyPos: { tx: 22, ty: 8 },
+    doorPos: { tx: 22, ty: 2, requiresKey: true, requiresPiece: false },
+    transitionNote: {
+      heading: "Capítulo 3 Completado · Antecámara Despejada",
+      speaker: "Mahala",
+      portraitKey: "portrait_mahala",
+      text: "Todo el equipo está reunido frente al Altar del Guardián. Solo falta el combate final contra el Gólem Ancestral y la entrega del Corazón del Valle.",
     },
   },
 };

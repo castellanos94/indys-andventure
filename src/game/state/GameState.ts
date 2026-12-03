@@ -6,7 +6,11 @@ export const HEART_UNITS = 6;
 export const MAX_HEARTS = 4;
 export const DAMAGE_SLIME = 2; // 1/3 heart
 export const DAMAGE_BAT = 2; // 1/3 heart
+export const DAMAGE_THORN = 2; // 1/3 heart
+export const DAMAGE_SPIKE = 2; // 1/3 heart
 export const DAMAGE_TROLL = 3; // 1/2 heart
+export const DAMAGE_ARMOR = 3; // 1/2 heart
+export const DAMAGE_SKULL = 3; // 1/2 heart
 
 export type CatId = "ikki" | "jinora" | "meelo" | "pantalones";
 
@@ -64,6 +68,15 @@ export const COMPANION_CATALOG: Record<CatId, CompanionMeta> = {
   },
 };
 
+export interface SaveData {
+  highestLevel: number;
+  bestCoins: number;
+  bestTreats: number;
+  preferredCompanion: CatId | null;
+}
+
+const SAVE_STORAGE_KEY = "chei_adventure_save_v1";
+
 export interface GameProgress {
   hp: number;
   maxHp: number;
@@ -115,9 +128,51 @@ export function formatHearts(units: number): string {
 
 class GameStateStore {
   private state: GameProgress = { ...DEFAULT_STATE, unlockedCompanions: [] };
+  private saveData: SaveData = {
+    highestLevel: 1,
+    bestCoins: 0,
+    bestTreats: 0,
+    preferredCompanion: null,
+  };
+
+  constructor() {
+    this.loadSave();
+  }
 
   get snapshot(): Readonly<GameProgress> {
     return this.state;
+  }
+
+  get save(): Readonly<SaveData> {
+    return this.saveData;
+  }
+
+  private loadSave(): void {
+    try {
+      if (typeof window === "undefined" || !window.localStorage) return;
+      const raw = window.localStorage.getItem(SAVE_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as Partial<SaveData>;
+      if (typeof parsed.highestLevel === "number" && parsed.highestLevel >= 1) {
+        this.saveData.highestLevel = Math.min(10, Math.floor(parsed.highestLevel));
+      }
+      if (typeof parsed.bestCoins === "number") this.saveData.bestCoins = parsed.bestCoins;
+      if (typeof parsed.bestTreats === "number") this.saveData.bestTreats = parsed.bestTreats;
+      if (parsed.preferredCompanion && parsed.preferredCompanion in COMPANION_CATALOG) {
+        this.saveData.preferredCompanion = parsed.preferredCompanion;
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+  }
+
+  private persistSave(): void {
+    try {
+      if (typeof window === "undefined" || !window.localStorage) return;
+      window.localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(this.saveData));
+    } catch {
+      // Ignore storage write errors
+    }
   }
 
   resetRun(): void {
@@ -130,13 +185,47 @@ class GameStateStore {
     this.emit();
   }
 
+  prepareContinueRun(targetLevel: number): void {
+    const muted = this.state.muted;
+    const pieces = targetLevel >= 6 ? 3 : targetLevel >= 4 ? 2 : targetLevel >= 3 ? 1 : 0;
+    const assembled = targetLevel >= 7;
+    const unlocked: CatId[] =
+      targetLevel >= 2 ? ["ikki", "jinora", "meelo", "pantalones"] : [];
+    const preferred =
+      this.saveData.preferredCompanion && unlocked.includes(this.saveData.preferredCompanion)
+        ? this.saveData.preferredCompanion
+        : unlocked[0] ?? null;
+
+    this.state = {
+      ...DEFAULT_STATE,
+      level: targetLevel,
+      offeringPieces: pieces,
+      assembledOffering: assembled,
+      unlockedCompanions: unlocked,
+      activeCompanion: preferred,
+      muted,
+    };
+    this.emit();
+  }
+
   enterLevel(level: number, levelTitle: string, objective: string): void {
-    // Keep persistent HP, offeringPieces, activeCompanion, coins, and catsPetted
     this.state.level = level;
     this.state.levelTitle = levelTitle;
     this.state.objective = objective;
     this.state.hasKey = false;
+
+    if (level > this.saveData.highestLevel) {
+      this.saveData.highestLevel = level;
+      this.persistSave();
+    }
     this.emit();
+  }
+
+  markNextLevelUnlocked(nextLevelId: number): void {
+    if (nextLevelId > this.saveData.highestLevel) {
+      this.saveData.highestLevel = nextLevelId;
+      this.persistSave();
+    }
   }
 
   setObjective(objective: string): void {
@@ -154,19 +243,32 @@ class GameStateStore {
     this.emit();
   }
 
+  assembleOffering(): void {
+    this.state.offeringPieces = 3;
+    this.state.assembledOffering = true;
+    this.emit();
+  }
+
   addCoins(amount: number): void {
     this.state.coins += amount;
+    if (this.state.coins > this.saveData.bestCoins) {
+      this.saveData.bestCoins = this.state.coins;
+      this.persistSave();
+    }
     this.emit();
   }
 
   addTreat(): boolean {
     this.state.treats += 1;
     let upgradedHeart = false;
-    // Every 3 cat treats permanently grants +1 max heart and restores 1 heart
     if (this.state.treats % 3 === 0) {
       this.state.maxHp += HEART_UNITS;
       this.state.hp = Math.min(this.state.maxHp, this.state.hp + HEART_UNITS);
       upgradedHeart = true;
+    }
+    if (this.state.treats > this.saveData.bestTreats) {
+      this.saveData.bestTreats = this.state.treats;
+      this.persistSave();
     }
     this.emit();
     return upgradedHeart;
@@ -185,6 +287,8 @@ class GameStateStore {
   setActiveCompanion(cat: CatId): void {
     if (this.state.unlockedCompanions.includes(cat)) {
       this.state.activeCompanion = cat;
+      this.saveData.preferredCompanion = cat;
+      this.persistSave();
       this.emit();
     }
   }

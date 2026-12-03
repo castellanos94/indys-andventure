@@ -31,7 +31,7 @@ export class EndScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     const summary = won
-      ? `Chei y Mahala reunieron 2 de los 3 fragmentos de la ofrenda.\n\nCorazones: ${formatHearts(snap.hp)}/${MAX_HEARTS}  ·  Fragmentos: ${snap.offeringPieces}/3  ·  Monedas: ${snap.coins}  ·  Mimos: ${snap.catsPetted}\n(Próximamente: El Bosque Petrificado y las Catacumbas Rúnicas)`
+      ? `¡Capítulos 1 al 3 completados con la ofrenda ensamblada!\n\nCorazones: ${formatHearts(snap.hp)}/${MAX_HEARTS}  ·  Fragmentos: ${snap.offeringPieces}/3  ·  Monedas: ${snap.coins}  ·  Mimos: ${snap.catsPetted}\n(Próxima batalla: El Altar del Guardián — Gólem Ancestral)`
       : `Los guardianes detuvieron a Chei.\n\nNivel alcanzado: ${snap.levelTitle}  ·  Fragmentos: ${snap.offeringPieces}/3  ·  Mimos: ${snap.catsPetted}`;
 
     this.add

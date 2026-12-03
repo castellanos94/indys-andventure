@@ -1,6 +1,14 @@
 import Phaser from "phaser";
 import { Player } from "../entities/Player";
-import { DAMAGE_BAT, DAMAGE_SLIME, DAMAGE_TROLL, gameState } from "../state/GameState";
+import {
+  DAMAGE_ARMOR,
+  DAMAGE_BAT,
+  DAMAGE_SKULL,
+  DAMAGE_SLIME,
+  DAMAGE_THORN,
+  DAMAGE_TROLL,
+  gameState,
+} from "../state/GameState";
 import { sfx } from "../audio/RetroSfx";
 import type { EnemyKind } from "../types/level";
 
@@ -16,6 +24,11 @@ export interface EnemyConfig {
   hp: number;
   maxHp: number;
   isBoss: boolean;
+  isFlying: boolean;
+  isStationary: boolean;
+  shieldedFront: boolean;
+  facingX: number;
+  fireCooldownMs: number;
   pausedUntil: number;
 }
 
@@ -23,13 +36,16 @@ export interface TileMapBuildResult {
   walls: Phaser.Physics.Arcade.StaticGroup;
   crackedWalls: Phaser.Physics.Arcade.StaticGroup;
   gates: Phaser.Physics.Arcade.StaticGroup;
+  water: Phaser.Physics.Arcade.StaticGroup;
+  bridges: Phaser.Physics.Arcade.StaticGroup;
+  spikeCoords: Array<{ x: number; y: number }>;
   worldWidth: number;
   worldHeight: number;
 }
 
 /**
  * Builds a tiled room/area from an ASCII grid.
- * '#' = solid obstacle/wall, 'c' = cracked secret wall, '=' = plate-controlled gate, '.' = walkable floor
+ * '#' = wall/tree, '.' = floor, 'c' = cracked wall, '=' = gate, '~' = water, 'b' = bridge, 's' = spike
  */
 export function buildGridMap(
   scene: Phaser.Scene,
@@ -49,17 +65,22 @@ export function buildGridMap(
   const walls = scene.physics.add.staticGroup();
   const crackedWalls = scene.physics.add.staticGroup();
   const gates = scene.physics.add.staticGroup();
+  const water = scene.physics.add.staticGroup();
+  const bridges = scene.physics.add.staticGroup();
+  const spikeCoords: Array<{ x: number; y: number }> = [];
 
   for (let r = 0; r < rows; r++) {
     const line = layout[r];
     for (let c = 0; c < cols; c++) {
       const x = c * TILE_SIZE + TILE_SIZE / 2;
       const y = r * TILE_SIZE + TILE_SIZE / 2;
-
-      const floor = scene.add.image(x, y, floorTexture).setDepth(0);
-      if (floorTint !== undefined) floor.setTint(floorTint);
-
       const cell = line[c];
+
+      if (cell !== "~" && cell !== "b") {
+        const floor = scene.add.image(x, y, floorTexture).setDepth(0);
+        if (floorTint !== undefined) floor.setTint(floorTint);
+      }
+
       if (cell === "#") {
         const wall = walls.create(x, y, wallTexture) as Phaser.Physics.Arcade.Sprite;
         wall.setDepth(4);
@@ -74,11 +95,21 @@ export function buildGridMap(
         const gate = gates.create(x, y, "gate_closed") as Phaser.Physics.Arcade.Sprite;
         gate.setDepth(5);
         gate.refreshBody();
+      } else if (cell === "~") {
+        const w = water.create(x, y, "tile_water") as Phaser.Physics.Arcade.Sprite;
+        w.setDepth(1);
+        w.refreshBody();
+      } else if (cell === "b") {
+        const b = bridges.create(x, y, "tile_bridge_off") as Phaser.Physics.Arcade.Sprite;
+        b.setDepth(2);
+        b.refreshBody();
+      } else if (cell === "s") {
+        spikeCoords.push({ x, y });
       }
     }
   }
 
-  return { walls, crackedWalls, gates, worldWidth, worldHeight };
+  return { walls, crackedWalls, gates, water, bridges, spikeCoords, worldWidth, worldHeight };
 }
 
 export function spawnEnemy(
@@ -95,24 +126,36 @@ export function spawnEnemy(
     giant_slime: "giant_slime",
     bat: "bat",
     troll: "troll",
+    thorn_spirit: "thorn_spirit",
+    rune_armor: "rune_armor",
+    rune_skull: "rune_skull",
   };
   const animMap: Record<EnemyKind, string> = {
     slime: "slime-hop",
     giant_slime: "giant-slime-hop",
     bat: "bat-fly",
     troll: "troll-walk",
+    thorn_spirit: "thorn-idle",
+    rune_armor: "armor-walk",
+    rune_skull: "skull-float",
   };
   const damageMap: Record<EnemyKind, number> = {
     slime: DAMAGE_SLIME,
     giant_slime: DAMAGE_TROLL,
     bat: DAMAGE_BAT,
     troll: DAMAGE_TROLL,
+    thorn_spirit: DAMAGE_THORN,
+    rune_armor: DAMAGE_ARMOR,
+    rune_skull: DAMAGE_SKULL,
   };
   const hpMap: Record<EnemyKind, number> = {
     slime: 2,
     giant_slime: 6,
     bat: 2,
     troll: 4,
+    thorn_spirit: 2,
+    rune_armor: 4,
+    rune_skull: 3,
   };
 
   const sprite = scene.physics.add.sprite(x, y, textureMap[kind], 0).setDepth(8);
@@ -120,7 +163,14 @@ export function spawnEnemy(
   sprite.setCollideWorldBounds(true);
   sprite.setBounce(1, 1);
 
+  const isStationary = kind === "thorn_spirit";
+  const isFlying = kind === "bat" || kind === "rune_skull";
   const body = sprite.body as Phaser.Physics.Arcade.Body;
+
+  if (isStationary) {
+    sprite.setImmovable(true);
+  }
+
   if (kind === "slime") {
     body.setSize(22, 16);
     body.setOffset(5, 10);
@@ -128,20 +178,22 @@ export function spawnEnemy(
     sprite.setScale(1.25);
     body.setSize(38, 32);
     body.setOffset(5, 12);
-  } else if (kind === "bat") {
-    body.setSize(20, 16);
-    body.setOffset(6, 8);
+  } else if (kind === "bat" || kind === "rune_skull") {
+    body.setSize(20, 18);
+    body.setOffset(6, 7);
   } else {
     body.setSize(22, 24);
     body.setOffset(5, 6);
   }
 
-  if (patrolAxis === "x") {
-    sprite.setVelocity(speed, 0);
-  } else if (patrolAxis === "y") {
-    sprite.setVelocity(0, speed);
-  } else {
-    sprite.setVelocity(speed * 0.75, speed * 0.65);
+  if (!isStationary) {
+    if (patrolAxis === "x") {
+      sprite.setVelocity(speed, 0);
+    } else if (patrolAxis === "y") {
+      sprite.setVelocity(0, speed);
+    } else {
+      sprite.setVelocity(speed * 0.75, speed * 0.65);
+    }
   }
 
   const maxHp = hpMap[kind];
@@ -149,12 +201,17 @@ export function spawnEnemy(
     kind,
     sprite,
     patrolAxis,
-    speed: Math.abs(speed),
+    speed: isStationary ? 0 : Math.abs(speed),
     aggroRadius,
     damage: damageMap[kind],
     hp: maxHp,
     maxHp,
     isBoss: kind === "giant_slime",
+    isFlying,
+    isStationary,
+    shieldedFront: kind === "rune_armor",
+    facingX: speed < 0 ? -1 : 1,
+    fireCooldownMs: 1400 + Math.floor(Math.random() * 900),
     pausedUntil: 0,
   };
 }
@@ -164,7 +221,9 @@ export function updateEnemyBehavior(
   targetX: number,
   targetY: number,
   paused: boolean,
-  nowMs = 0
+  deltaMs: number,
+  nowMs: number,
+  onShoot?: (enemy: EnemyConfig, targetX: number, targetY: number) => void
 ): void {
   for (const enemy of enemies) {
     if (!enemy.sprite.active) continue;
@@ -174,6 +233,30 @@ export function updateEnemyBehavior(
         enemy.sprite.setTint(0x7cc4ff);
       } else {
         body.setVelocity(0, 0);
+      }
+      continue;
+    }
+
+    // Ranged firing for Thorn Spirit and Rune Skull
+    if ((enemy.kind === "thorn_spirit" || enemy.kind === "rune_skull") && onShoot) {
+      enemy.fireCooldownMs -= deltaMs;
+      if (enemy.fireCooldownMs <= 0) {
+        enemy.fireCooldownMs = enemy.kind === "thorn_spirit" ? 2300 : 2600;
+        const dist = Phaser.Math.Distance.Between(enemy.sprite.x, enemy.sprite.y, targetX, targetY);
+        if (dist <= 300) {
+          onShoot(enemy, targetX, targetY);
+        }
+      }
+    }
+
+    if (enemy.isStationary) {
+      enemy.sprite.clearTint();
+      if (targetX < enemy.sprite.x) {
+        enemy.facingX = -1;
+        enemy.sprite.setFlipX(true);
+      } else {
+        enemy.facingX = 1;
+        enemy.sprite.setFlipX(false);
       }
       continue;
     }
@@ -197,8 +280,13 @@ export function updateEnemyBehavior(
       ensurePatrolVelocity(enemy, body);
     }
 
-    if (body.velocity.x < -5) enemy.sprite.setFlipX(true);
-    else if (body.velocity.x > 5) enemy.sprite.setFlipX(false);
+    if (body.velocity.x < -5) {
+      enemy.facingX = -1;
+      enemy.sprite.setFlipX(true);
+    } else if (body.velocity.x > 5) {
+      enemy.facingX = 1;
+      enemy.sprite.setFlipX(false);
+    }
   }
 }
 

@@ -64,23 +64,68 @@ export class TitleScene extends Phaser.Scene {
       )
       .setOrigin(0.5);
 
+    const savedLevel = gameState.save.highestLevel;
+    const hasSave = savedLevel > 1;
+
+    const btnY = hasSave ? cy + 104 : cy + 124;
     const startBtn = this.add
-      .rectangle(cx, cy + 124, 210, 44, 0xf5c542)
+      .rectangle(cx, btnY, 220, 40, 0xf5c542)
       .setInteractive({ useHandCursor: true });
 
     this.add
-      .text(cx, cy + 124, "COMENZAR AVENTURA", {
+      .text(cx, btnY, hasSave ? "NUEVA AVENTURA" : "COMENZAR AVENTURA", {
         fontFamily: "Trebuchet MS, sans-serif",
-        fontSize: "15px",
+        fontSize: "14px",
         fontStyle: "bold",
         color: "#101322",
       })
       .setOrigin(0.5);
 
+    const launchNewGame = (): void => {
+      sfx.unlock();
+      gameState.resetRun();
+      this.scene.launch("HudScene");
+      this.scene.start("PlayScene", { levelId: 1 });
+    };
+
+    startBtn.on("pointerdown", launchNewGame);
+    startBtn.on("pointerover", () => startBtn.setFillStyle(0xffda6b));
+    startBtn.on("pointerout", () => startBtn.setFillStyle(0xf5c542));
+
+    if (hasSave) {
+      const contBtn = this.add
+        .rectangle(cx, cy + 150, 220, 36, 0x1e253d)
+        .setStrokeStyle(2, 0x4de3c8)
+        .setInteractive({ useHandCursor: true });
+
+      this.add
+        .text(cx, cy + 150, `CONTINUAR (NIVEL ${savedLevel})`, {
+          fontFamily: "Trebuchet MS, sans-serif",
+          fontSize: "13px",
+          fontStyle: "bold",
+          color: "#4de3c8",
+        })
+        .setOrigin(0.5);
+
+      const continueSaved = (): void => {
+        sfx.unlock();
+        gameState.prepareContinueRun(savedLevel);
+        this.scene.launch("HudScene");
+        this.scene.start("PlayScene", { levelId: savedLevel });
+      };
+
+      contBtn.on("pointerdown", continueSaved);
+      this.input.keyboard?.once("keydown-ENTER", continueSaved);
+      this.input.keyboard?.once("keydown-SPACE", continueSaved);
+    } else {
+      this.input.keyboard?.once("keydown-ENTER", launchNewGame);
+      this.input.keyboard?.once("keydown-SPACE", launchNewGame);
+    }
+
     this.add
       .text(
         cx,
-        cy + 178,
+        cy + 194,
         "Mover: WASD/Flechas · Dash: Shift · Atacar: J · Compañero: Q · Hablar: E",
         {
           fontFamily: "Trebuchet MS, sans-serif",
@@ -89,19 +134,5 @@ export class TitleScene extends Phaser.Scene {
         }
       )
       .setOrigin(0.5);
-
-    const launchGame = (): void => {
-      sfx.unlock();
-      gameState.resetRun();
-      this.scene.launch("HudScene");
-      this.scene.start("PlayScene", { levelId: 1 });
-    };
-
-    startBtn.on("pointerdown", launchGame);
-    startBtn.on("pointerover", () => startBtn.setFillStyle(0xffda6b));
-    startBtn.on("pointerout", () => startBtn.setFillStyle(0xf5c542));
-
-    this.input.keyboard?.once("keydown-ENTER", launchGame);
-    this.input.keyboard?.once("keydown-SPACE", launchGame);
   }
 }

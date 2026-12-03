@@ -1,7 +1,14 @@
 import type { CatId } from "../state/GameState";
 import type { DialogueLine } from "../ui/DialogueBox";
 
-export type EnemyKind = "slime" | "giant_slime" | "bat" | "troll";
+export type EnemyKind =
+  | "slime"
+  | "giant_slime"
+  | "bat"
+  | "troll"
+  | "thorn_spirit"
+  | "rune_armor"
+  | "rune_skull";
 
 export interface CatSpawnDef {
   id: CatId;
@@ -41,7 +48,7 @@ export interface LevelDefinition {
   nextLevelId: number | null;
   chapterLabel: string;
   title: string;
-  biome: "dungeon" | "forest";
+  biome: "dungeon" | "forest" | "catacombs";
   floorTint?: number;
   wallTint?: number;
   initialObjective: string;
@@ -49,8 +56,11 @@ export interface LevelDefinition {
    * Legend:
    * '#' = solid wall/tree
    * '.' = walkable floor
-   * 'c' = cracked wall (secret passage revealed by Jinora or broken with Dash)
+   * 'c' = cracked secret wall
    * '=' = locked iron gate opened when all pressure plates are pressed
+   * '~' = river / abyss (impassable on foot; flyers cross over)
+   * 'b' = retractable bridge opened when all levers are pulled
+   * 's' = timed spike trap
    */
   map: string[];
   playerSpawn: { tx: number; ty: number };
@@ -60,6 +70,8 @@ export interface LevelDefinition {
   jars?: JarSpawnDef[];
   treats?: Array<{ tx: number; ty: number }>;
   plates?: Array<{ tx: number; ty: number }>;
+  levers?: Array<{ tx: number; ty: number }>;
+  crystals?: Array<{ tx: number; ty: number }>;
   torches?: Array<{ tx: number; ty: number }>;
   keyPos?: { tx: number; ty: number };
   piece?: {
@@ -69,11 +81,18 @@ export interface LevelDefinition {
     textureKey: string;
     pickupDialogue: DialogueLine[];
   };
+  assemblyCamp?: {
+    tx: number;
+    ty: number;
+    dialogue: DialogueLine[];
+  };
   doorPos: {
     tx: number;
     ty: number;
     requiresKey: boolean;
     requiresPiece: boolean;
+    requiresCrystals?: boolean;
+    requiresAssembly?: boolean;
   };
   introDialogue?: DialogueLine[];
   transitionNote: {

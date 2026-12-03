@@ -13,7 +13,14 @@ import {
   type EnemyConfig,
 } from "../levels/levelBuilder";
 import { LEVEL_DEFINITIONS } from "../levels/levelDefinitions";
-import { COMPANION_CATALOG, GAME_EVENTS, gameState } from "../state/GameState";
+import {
+  COMPANION_CATALOG,
+  DAMAGE_SPIKE,
+  DAMAGE_THORN,
+  DAMAGE_SKULL,
+  GAME_EVENTS,
+  gameState,
+} from "../state/GameState";
 import { sfx } from "../audio/RetroSfx";
 import { DialogueBox } from "../ui/DialogueBox";
 import { virtualInput } from "../input/VirtualInput";
@@ -26,6 +33,16 @@ interface PlaySceneData {
 interface PlateState {
   sprite: Phaser.GameObjects.Image;
   pressed: boolean;
+}
+
+interface LeverState {
+  sprite: Phaser.GameObjects.Image;
+  pulled: boolean;
+}
+
+interface CrystalState {
+  sprite: Phaser.GameObjects.Image;
+  lit: boolean;
 }
 
 interface InteractableNote {
@@ -41,18 +58,27 @@ export class PlayScene extends Phaser.Scene {
   private dialogue!: DialogueBox;
 
   private enemies: EnemyConfig[] = [];
+  private projectiles!: Phaser.Physics.Arcade.Group;
   private cats: CatNpc[] = [];
   private notes: InteractableNote[] = [];
   private plates: PlateState[] = [];
+  private levers: LeverState[] = [];
+  private crystals: CrystalState[] = [];
+  private spikeSprites: Phaser.GameObjects.Image[] = [];
+
   private jarsGroup!: Phaser.Physics.Arcade.StaticGroup;
   private crackedWalls!: Phaser.Physics.Arcade.StaticGroup;
   private walls!: Phaser.Physics.Arcade.StaticGroup;
   private gates!: Phaser.Physics.Arcade.StaticGroup;
+  private water!: Phaser.Physics.Arcade.StaticGroup;
+  private bridges!: Phaser.Physics.Arcade.StaticGroup;
 
   private door!: Phaser.Physics.Arcade.Sprite;
   private keySprite: Phaser.Physics.Arcade.Sprite | null = null;
   private pieceSprite: Phaser.Physics.Arcade.Sprite | null = null;
   private pieceBarrier: Phaser.GameObjects.Arc | null = null;
+  private mahalaNpc: { sprite: Phaser.GameObjects.Sprite; prompt: Phaser.GameObjects.Text } | null =
+    null;
   private treatSprites: Phaser.Physics.Arcade.Sprite[] = [];
 
   private exitCompass!: Phaser.GameObjects.Text;
@@ -65,11 +91,18 @@ export class PlayScene extends Phaser.Scene {
   private skillKey!: Phaser.Input.Keyboard.Key;
 
   private gatesCollider?: Phaser.Physics.Arcade.Collider;
+  private bridgesCollider?: Phaser.Physics.Arcade.Collider;
   private gatesOpened = false;
+  private bridgesOpened = false;
+  private crystalsLit = false;
+  private assemblyDone = false;
   private doorUnlocked = false;
   private hasLevelPiece = false;
   private bossDefeated = true;
   private transitioning = false;
+
+  private spikeTimerMs = 0;
+  private spikesActive = false;
 
   constructor() {
     super("PlayScene");
@@ -84,21 +117,42 @@ export class PlayScene extends Phaser.Scene {
     this.cats = [];
     this.notes = [];
     this.plates = [];
+    this.levers = [];
+    this.crystals = [];
+    this.spikeSprites = [];
     this.treatSprites = [];
     this.keySprite = null;
     this.pieceSprite = null;
     this.pieceBarrier = null;
+    this.mahalaNpc = null;
     this.companion = null;
     this.secretCompassTimer = 0;
     this.gatesOpened = false;
+    this.bridgesOpened = false;
+    this.crystalsLit = (def.crystals?.length ?? 0) === 0;
+    this.assemblyDone = !def.assemblyCamp;
     this.doorUnlocked = false;
     this.hasLevelPiece = false;
+    this.spikeTimerMs = 0;
+    this.spikesActive = false;
     this.transitioning = false;
 
     gameState.enterLevel(def.id, def.title, def.initialObjective);
+    sfx.setBiomeMusic(def.biome);
 
-    const floorTex = def.biome === "forest" ? "tile_forest_floor" : "tile_dungeon_floor";
-    const wallTex = def.biome === "forest" ? "tile_forest_tree" : "tile_dungeon_wall";
+    const floorTex =
+      def.biome === "forest"
+        ? "tile_forest_floor"
+        : def.biome === "catacombs"
+          ? "tile_catacomb_floor"
+          : "tile_dungeon_floor";
+    const wallTex =
+      def.biome === "forest"
+        ? "tile_forest_tree"
+        : def.biome === "catacombs"
+          ? "tile_catacomb_wall"
+          : "tile_dungeon_wall";
+
     const mapResult = buildGridMap(
       this,
       def.map,
@@ -110,6 +164,14 @@ export class PlayScene extends Phaser.Scene {
     this.walls = mapResult.walls;
     this.crackedWalls = mapResult.crackedWalls;
     this.gates = mapResult.gates;
+    this.water = mapResult.water;
+    this.bridges = mapResult.bridges;
+
+    // Timed spike traps
+    for (const sc of mapResult.spikeCoords) {
+      const sp = this.add.image(sc.x, sc.y, "spike_down").setDepth(2);
+      this.spikeSprites.push(sp);
+    }
 
     // Torches
     for (const t of def.torches ?? []) {
@@ -126,8 +188,10 @@ export class PlayScene extends Phaser.Scene {
       (def.playerSpawn.ty + 0.5) * TILE_SIZE
     );
     this.physics.add.collider(this.player.sprite, this.walls);
+    this.physics.add.collider(this.player.sprite, this.water);
+    this.bridgesCollider = this.physics.add.collider(this.player.sprite, this.bridges);
 
-    // Active Cat Companion (follows Chei & triggers [Q] / button skill!)
+    // Active Cat Companion
     if (gameState.snapshot.activeCompanion) {
       this.companion = new Companion(
         this,
@@ -154,6 +218,44 @@ export class PlayScene extends Phaser.Scene {
       const py = (p.ty + 0.5) * TILE_SIZE;
       const plateImg = this.add.image(px, py, "plate_up").setDepth(3);
       this.plates.push({ sprite: plateImg, pressed: false });
+    }
+
+    // Levers (open bridges over water)
+    for (const lv of def.levers ?? []) {
+      const lx = (lv.tx + 0.5) * TILE_SIZE;
+      const ly = (lv.ty + 0.5) * TILE_SIZE;
+      const img = this.add.image(lx, ly, "lever_off").setDepth(5);
+      this.levers.push({ sprite: img, pulled: false });
+    }
+
+    // Runic Crystals (for Level 8)
+    for (const cr of def.crystals ?? []) {
+      const cx = (cr.tx + 0.5) * TILE_SIZE;
+      const cy = (cr.ty + 0.5) * TILE_SIZE;
+      const img = this.add.image(cx, cy, "crystal_off").setDepth(6);
+      this.crystals.push({ sprite: img, lit: false });
+    }
+
+    // Level 6 Sacred Assembly Campfire + Mahala
+    if (def.assemblyCamp) {
+      const ax = (def.assemblyCamp.tx + 0.5) * TILE_SIZE;
+      const ay = (def.assemblyCamp.ty + 0.5) * TILE_SIZE;
+      const fire = this.add.sprite(ax - 36, ay, "campfire", 0).setDepth(6);
+      fire.play("fire-burn");
+      const mahalaSprite = this.add.sprite(ax, ay, "mahala", 0).setDepth(9);
+      mahalaSprite.play("mahala-idle");
+      const prompt = this.add
+        .text(ax, ay - 26, "[E] Mahala (Ensamblar)", {
+          fontFamily: "Trebuchet MS, sans-serif",
+          fontSize: "11px",
+          fontStyle: "bold",
+          color: "#4de3c8",
+          backgroundColor: "#101322cc",
+          padding: { x: 4, y: 2 },
+        })
+        .setOrigin(0.5)
+        .setDepth(12);
+      this.mahalaNpc = { sprite: mahalaSprite, prompt };
     }
 
     // Breakable jars (Dash or Attack [J] to smash)
@@ -276,7 +378,24 @@ export class PlayScene extends Phaser.Scene {
       });
     }
 
-    // Enemies (check if mini-boss gates the offering piece)
+    // Projectiles group
+    this.projectiles = this.physics.add.group();
+    this.physics.add.collider(this.projectiles, this.walls, (proj) => {
+      proj.destroy();
+    });
+    this.physics.add.overlap(this.player.sprite, this.projectiles, (_p, projObj) => {
+      const proj = projObj as Phaser.Physics.Arcade.Sprite;
+      if (!proj.active || this.player.isInvulnerable || this.dialogue.isOpen || this.transitioning) {
+        return;
+      }
+      const dmg = (proj.getData("damage") as number) ?? DAMAGE_THORN;
+      const px = proj.x;
+      const py = proj.y;
+      proj.destroy();
+      this.damagePlayer(px, py, dmg);
+    });
+
+    // Enemies
     const hasBoss = def.enemies.some((e) => e.kind === "giant_slime");
     this.bossDefeated = !hasBoss;
 
@@ -406,6 +525,10 @@ export class PlayScene extends Phaser.Scene {
     this.physics.add.collider(enemy.sprite, this.walls);
     this.physics.add.collider(enemy.sprite, this.crackedWalls);
     this.physics.add.collider(enemy.sprite, this.gates);
+    if (!enemy.isFlying) {
+      this.physics.add.collider(enemy.sprite, this.water);
+      this.physics.add.collider(enemy.sprite, this.bridges);
+    }
     this.physics.add.overlap(this.player.sprite, enemy.sprite, () => {
       this.handleEnemyHit(enemy);
     });
@@ -414,7 +537,15 @@ export class PlayScene extends Phaser.Scene {
   update(time: number, delta: number): void {
     const blocked = this.dialogue.isOpen || this.transitioning;
     this.player.update(delta, !blocked, (strike) => this.handlePlayerAttack(strike, time));
-    updateEnemyBehavior(this.enemies, this.player.sprite.x, this.player.sprite.y, blocked, time);
+    updateEnemyBehavior(
+      this.enemies,
+      this.player.sprite.x,
+      this.player.sprite.y,
+      blocked,
+      delta,
+      time,
+      (enemy, tx, ty) => this.spawnEnemyProjectile(enemy, tx, ty)
+    );
 
     if (this.companion) {
       this.companion.update(delta, this.player.sprite.x, this.player.sprite.y, blocked);
@@ -422,6 +553,7 @@ export class PlayScene extends Phaser.Scene {
 
     if (!blocked) {
       this.checkPressurePlates();
+      this.updateTimedSpikes(delta);
       this.updateExitCompass();
       this.updateSecretCompass(delta);
 
@@ -449,6 +581,7 @@ export class PlayScene extends Phaser.Scene {
       }
       updateCatNpcs(this.cats, this.player.sprite.x, this.player.sprite.y, true, false);
       this.updateNotes(true, false);
+      this.updateMahalaAssembly(true, false);
       GAME_EVENTS.emit("interactHint", false);
       return;
     }
@@ -461,7 +594,73 @@ export class PlayScene extends Phaser.Scene {
       interactPressed
     );
     const nearNote = this.updateNotes(false, interactPressed);
-    GAME_EVENTS.emit("interactHint", nearCat || nearNote);
+    const nearLever = this.checkNearbyLevers(interactPressed);
+    const nearMahala = this.updateMahalaAssembly(false, interactPressed);
+    GAME_EVENTS.emit("interactHint", nearCat || nearNote || nearLever || nearMahala);
+  }
+
+  private spawnEnemyProjectile(enemy: EnemyConfig, targetX: number, targetY: number): void {
+    if (enemy.kind === "thorn_spirit") {
+      const angle = Phaser.Math.Angle.Between(enemy.sprite.x, enemy.sprite.y, targetX, targetY);
+      this.createProjectile(enemy.sprite.x, enemy.sprite.y, angle, 155, "projectile_thorn", DAMAGE_THORN);
+    } else if (enemy.kind === "rune_skull") {
+      const dirs = [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2];
+      for (const a of dirs) {
+        this.createProjectile(enemy.sprite.x, enemy.sprite.y, a, 145, "projectile_rune", DAMAGE_SKULL);
+      }
+    }
+  }
+
+  private createProjectile(
+    x: number,
+    y: number,
+    angle: number,
+    speed: number,
+    texture: string,
+    damage: number
+  ): void {
+    const p = this.projectiles.create(x, y, texture) as Phaser.Physics.Arcade.Sprite;
+    p.setDepth(9);
+    p.setData("damage", damage);
+    p.setVelocity(Math.cos(angle) * speed, Math.sin(angle) * speed);
+    this.time.delayedCall(2600, () => {
+      if (p.active) p.destroy();
+    });
+  }
+
+  private updateTimedSpikes(deltaMs: number): void {
+    if (this.spikeSprites.length === 0) return;
+
+    this.spikeTimerMs = (this.spikeTimerMs + deltaMs) % 3300;
+    const activeNow = this.spikeTimerMs >= 2000;
+    const warningNow = this.spikeTimerMs >= 1600 && this.spikeTimerMs < 2000;
+
+    if (activeNow !== this.spikesActive) {
+      this.spikesActive = activeNow;
+      for (const sp of this.spikeSprites) {
+        sp.setTexture(activeNow ? "spike_up" : "spike_down");
+        sp.clearTint();
+      }
+    } else if (warningNow) {
+      for (const sp of this.spikeSprites) {
+        sp.setTint(0xff9966);
+      }
+    }
+
+    if (!this.spikesActive || this.player.isInvulnerable) return;
+
+    for (const sp of this.spikeSprites) {
+      const dist = Phaser.Math.Distance.Between(
+        this.player.sprite.x,
+        this.player.sprite.y,
+        sp.x,
+        sp.y
+      );
+      if (dist < 18) {
+        this.damagePlayer(sp.x, sp.y, DAMAGE_SPIKE);
+        break;
+      }
+    }
   }
 
   private handlePlayerAttack(strike: AttackStrike, nowMs: number): void {
@@ -487,6 +686,28 @@ export class PlayScene extends Phaser.Scene {
       return true;
     });
 
+    // Toggle levers with strike
+    for (const lv of this.levers) {
+      if (lv.pulled) continue;
+      if (
+        Phaser.Math.Distance.Between(strike.x, strike.y, lv.sprite.x, lv.sprite.y) <=
+        strike.radius + 18
+      ) {
+        this.pullLever(lv);
+      }
+    }
+
+    // Light runic crystals with strike
+    for (const cr of this.crystals) {
+      if (cr.lit) continue;
+      if (
+        Phaser.Math.Distance.Between(strike.x, strike.y, cr.sprite.x, cr.sprite.y) <=
+        strike.radius + 20
+      ) {
+        this.lightCrystal(cr);
+      }
+    }
+
     // Hit enemies within strike radius
     for (const enemy of [...this.enemies]) {
       if (!enemy.sprite.active) continue;
@@ -499,6 +720,19 @@ export class PlayScene extends Phaser.Scene {
       const hitDist = strike.radius + (enemy.isBoss ? 24 : 16);
       if (dist > hitDist) continue;
 
+      // Rune Armor blocks frontal attacks unless stunned!
+      const isStunned = enemy.pausedUntil > nowMs;
+      if (enemy.shieldedFront && !isStunned) {
+        const hitFromX = this.player.sprite.x - enemy.sprite.x;
+        const hitInFront =
+          (enemy.facingX > 0 && hitFromX > 4) || (enemy.facingX < 0 && hitFromX < -4);
+        if (hitInFront) {
+          sfx.clang();
+          this.showPopupText(enemy.sprite.x, enemy.sprite.y - 10, "¡Bloqueado!");
+          continue;
+        }
+      }
+
       enemy.hp -= 1;
       enemy.pausedUntil = nowMs + 280;
       const pushAngle = Phaser.Math.Angle.Between(
@@ -508,7 +742,9 @@ export class PlayScene extends Phaser.Scene {
         enemy.sprite.y
       );
       const body = enemy.sprite.body as Phaser.Physics.Arcade.Body;
-      body.setVelocity(Math.cos(pushAngle) * 190, Math.sin(pushAngle) * 190);
+      if (!enemy.isStationary) {
+        body.setVelocity(Math.cos(pushAngle) * 190, Math.sin(pushAngle) * 190);
+      }
       enemy.sprite.setTint(0xffffff);
       this.time.delayedCall(120, () => {
         if (enemy.sprite.active) enemy.sprite.clearTint();
@@ -522,6 +758,106 @@ export class PlayScene extends Phaser.Scene {
     }
   }
 
+  private checkNearbyLevers(interactPressed: boolean): boolean {
+    let anyInRange = false;
+    for (const lv of this.levers) {
+      if (lv.pulled) continue;
+      const dist = Phaser.Math.Distance.Between(
+        this.player.sprite.x,
+        this.player.sprite.y,
+        lv.sprite.x,
+        lv.sprite.y
+      );
+      if (dist < 48) {
+        anyInRange = true;
+        if (interactPressed || this.player.isDashing) {
+          this.pullLever(lv);
+        }
+      }
+    }
+    return anyInRange;
+  }
+
+  private pullLever(lv: LeverState): void {
+    if (lv.pulled) return;
+    lv.pulled = true;
+    lv.sprite.setTexture("lever_on");
+    sfx.lever();
+    this.showPopupText(lv.sprite.x, lv.sprite.y, "¡Palanca activada!");
+
+    if (this.levers.every((l) => l.pulled) && !this.bridgesOpened) {
+      this.openAllBridges();
+    }
+  }
+
+  private openAllBridges(): void {
+    this.bridgesOpened = true;
+    if (this.bridgesCollider) {
+      this.bridgesCollider.active = false;
+    }
+    this.bridges.children.each((child) => {
+      const b = child as Phaser.Physics.Arcade.Sprite;
+      b.setTexture("tile_bridge_on");
+      if (b.body) (b.body as Phaser.Physics.Arcade.StaticBody).enable = false;
+      return true;
+    });
+    sfx.unlock();
+    this.cameras.main.flash(200, 120, 220, 255);
+    gameState.setObjective("¡Puente desplegado! Cruza hacia el altar del río");
+  }
+
+  private lightCrystal(cr: CrystalState): void {
+    if (cr.lit) return;
+    cr.lit = true;
+    cr.sprite.setTexture("crystal_on");
+    sfx.crystal();
+
+    const litCount = this.crystals.filter((c) => c.lit).length;
+    if (litCount >= this.crystals.length) {
+      this.crystalsLit = true;
+      this.refreshDoorState();
+    } else {
+      gameState.setObjective(`Cristales rúnicos activados: ${litCount}/${this.crystals.length}`);
+    }
+  }
+
+  private updateMahalaAssembly(dialogueOpen: boolean, interactPressed: boolean): boolean {
+    if (!this.mahalaNpc || !this.level.assemblyCamp) return false;
+    const dist = Phaser.Math.Distance.Between(
+      this.player.sprite.x,
+      this.player.sprite.y,
+      this.mahalaNpc.sprite.x,
+      this.mahalaNpc.sprite.y
+    );
+    const inRange = dist < 76 && !this.assemblyDone;
+    this.mahalaNpc.prompt.setVisible(!dialogueOpen && inRange);
+
+    if (!dialogueOpen && inRange && interactPressed) {
+      this.assemblyDone = true;
+      this.mahalaNpc.prompt.setVisible(false);
+      sfx.victory();
+      this.cameras.main.flash(320, 255, 220, 120);
+      gameState.assembleOffering();
+
+      // Spawn glowing assembled Corazón del Valle over campfire
+      const heartFx = this.add
+        .image(this.mahalaNpc.sprite.x - 36, this.mahalaNpc.sprite.y - 26, "offering_heart")
+        .setDepth(15);
+      this.tweens.add({
+        targets: heartFx,
+        y: heartFx.y - 8,
+        duration: 700,
+        yoyo: true,
+        repeat: -1,
+      });
+
+      this.dialogue.start(this.level.assemblyCamp.dialogue, () => {
+        this.refreshDoorState();
+      });
+    }
+    return inRange;
+  }
+
   private defeatEnemy(enemy: EnemyConfig): void {
     const ex = enemy.sprite.x;
     const ey = enemy.sprite.y;
@@ -530,11 +866,9 @@ export class PlayScene extends Phaser.Scene {
     if (enemy.isBoss) {
       sfx.bossSplit();
       this.cameras.main.shake(220, 0.015);
-      // Giant Slime splits into 2 fast green mini-slimes
       this.registerEnemy(ex - 26, ey, "slime", "x", 115, 110);
       this.registerEnemy(ex + 26, ey, "slime", "y", -115, 110);
 
-      // Unlock the Fragmento de Agua
       this.bossDefeated = true;
       if (this.pieceBarrier) {
         this.pieceBarrier.destroy();
@@ -564,9 +898,11 @@ export class PlayScene extends Phaser.Scene {
       const dist = Phaser.Math.Distance.Between(x, y, enemy.sprite.x, enemy.sprite.y);
       if (dist <= radius) {
         enemy.pausedUntil = nowMs + durationMs;
-        const angle = Phaser.Math.Angle.Between(x, y, enemy.sprite.x, enemy.sprite.y);
-        const body = enemy.sprite.body as Phaser.Physics.Arcade.Body;
-        body.setVelocity(Math.cos(angle) * 200, Math.sin(angle) * 200);
+        if (!enemy.isStationary) {
+          const angle = Phaser.Math.Angle.Between(x, y, enemy.sprite.x, enemy.sprite.y);
+          const body = enemy.sprite.body as Phaser.Physics.Arcade.Body;
+          body.setVelocity(Math.cos(angle) * 200, Math.sin(angle) * 200);
+        }
       }
     }
   }
@@ -579,6 +915,12 @@ export class PlayScene extends Phaser.Scene {
     }
     if (this.pieceSprite && this.pieceSprite.active) {
       candidates.push({ x: this.pieceSprite.x, y: this.pieceSprite.y, label: "✦ Pieza" });
+    }
+    for (const cr of this.crystals) {
+      if (!cr.lit) candidates.push({ x: cr.sprite.x, y: cr.sprite.y, label: "✦ Cristal" });
+    }
+    for (const lv of this.levers) {
+      if (!lv.pulled) candidates.push({ x: lv.sprite.x, y: lv.sprite.y, label: "✦ Palanca" });
     }
     for (const t of this.treatSprites) {
       if (t.active) candidates.push({ x: t.x, y: t.y, label: "✦ Cascabel" });
@@ -697,7 +1039,7 @@ export class PlayScene extends Phaser.Scene {
     });
     sfx.unlock();
     this.cameras.main.flash(200, 90, 230, 210);
-    gameState.setObjective("¡Reja norte abierta! Toma el Fragmento de Raíz");
+    gameState.setObjective("¡Reja abierta! Sigue avanzando");
   }
 
   private spawnJarDrop(x: number, y: number, drop: string): void {
@@ -746,11 +1088,13 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private refreshDoorState(silent = false): void {
-    const { requiresKey, requiresPiece } = this.level.doorPos;
+    const { requiresKey, requiresPiece, requiresCrystals, requiresAssembly } = this.level.doorPos;
     const keyOk = !requiresKey || gameState.snapshot.hasKey;
     const pieceOk = !requiresPiece || this.hasLevelPiece;
+    const crystalsOk = !requiresCrystals || this.crystalsLit;
+    const assemblyOk = !requiresAssembly || this.assemblyDone;
 
-    if (keyOk && pieceOk) {
+    if (keyOk && pieceOk && crystalsOk && assemblyOk) {
       this.doorUnlocked = true;
       this.door.setTexture("door_open");
       if (!silent) {
@@ -762,6 +1106,8 @@ export class PlayScene extends Phaser.Scene {
       gameState.setObjective("Consigue la llave dorada para abrir la puerta");
     } else if (!silent && requiresPiece && !pieceOk) {
       gameState.setObjective("Toma el Fragmento de la ofrenda antes de salir");
+    } else if (!silent && requiresCrystals && !crystalsOk) {
+      gameState.setObjective("Enciende todos los cristales rúnicos con [J]");
     }
   }
 
@@ -797,31 +1143,33 @@ export class PlayScene extends Phaser.Scene {
     if (this.player.isInvulnerable || this.dialogue.isOpen || this.transitioning) return;
 
     enemy.pausedUntil = this.time.now + 850;
-    applyEnemyContactDamage(
-      this,
-      this.player,
-      enemy.sprite.x,
-      enemy.sprite.y,
-      enemy.damage,
-      () => {
-        this.transitioning = true;
-        this.player.stop();
-        this.cameras.main.fadeOut(400, 15, 5, 8);
-        this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-          this.scene.stop("HudScene");
-          this.scene.start("EndScene", { won: false });
-        });
-      }
-    );
+    this.damagePlayer(enemy.sprite.x, enemy.sprite.y, enemy.damage);
+  }
+
+  private damagePlayer(fromX: number, fromY: number, damageUnits: number): void {
+    applyEnemyContactDamage(this, this.player, fromX, fromY, damageUnits, () => {
+      this.transitioning = true;
+      this.player.stop();
+      sfx.setBiomeMusic(null);
+      this.cameras.main.fadeOut(400, 15, 5, 8);
+      this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
+        this.scene.stop("HudScene");
+        this.scene.start("EndScene", { won: false });
+      });
+    });
   }
 
   private completeLevel(): void {
     this.transitioning = true;
     this.player.stop();
+    sfx.setBiomeMusic(null);
     sfx.victory();
 
     for (const c of this.level.cats) {
       gameState.unlockCompanion(c.id);
+    }
+    if (this.level.nextLevelId) {
+      gameState.markNextLevelUnlocked(this.level.nextLevelId);
     }
 
     this.cameras.main.fadeOut(420, 10, 12, 22);

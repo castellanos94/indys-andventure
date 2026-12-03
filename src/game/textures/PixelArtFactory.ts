@@ -1245,6 +1245,507 @@ export function generatePixelArtAssets(scene: Phaser.Scene): void {
     { Y: "#f5c542", L: "#fff3b0", D: "#a66d14" },
     2
   );
+
+  // Thorn Spirit (stationary forest turret enemy) 16x16 @2x
+  const thorn0 = [
+    "....GGGGGGGG....",
+    "..GGLLLLLLLLGG..",
+    ".GGLGDDDDDDGLGG.",
+    ".GGDDDDDDDDDDGG.",
+    "GGGDDDRRRRDDGGGG",
+    "GGGDDDRYYRDDGGGG",
+    "GGGGDDDDDDDDGGGG",
+    ".GGGDDDDDDDDGGG.",
+    "..TTGGGGGGGGTT..",
+    "..TTTTTTTTTTTT..",
+    "...TTTT..TTTT...",
+    "...TTT....TTT...",
+    "................",
+    "................",
+    "................",
+    "................",
+  ];
+  const thorn1 = [
+    "....GGGGGGGG....",
+    "..GGLLLLLLLLGG..",
+    ".GGLGDDDDDDGLGG.",
+    ".GGDDDDDDDDDDGG.",
+    "GGGDDDRRRRDDGGGG",
+    "GGGDDDRYYRDDGGGG",
+    "GGGGDDDDDDDDGGGG",
+    ".GGGDDDDDDDDGGG.",
+    "..TTGGGGGGGGTT..",
+    "..TTTTTTTTTTTT..",
+    "..TTTT....TTTT..",
+    "..TTT......TTT..",
+    "................",
+    "................",
+    "................",
+    "................",
+  ];
+  buildSpritesheet(
+    scene,
+    "thorn_spirit",
+    16,
+    16,
+    [thorn0, thorn1],
+    { G: "#2f7a3e", L: "#62c470", D: "#1d4726", R: "#e84855", Y: "#ffd166", T: "#6b4226" },
+    2
+  );
+
+  // Rune Armor (fast shielded hallway enemy) 16x16 @2x
+  const armor0 = [
+    ".....AAAAAA.....",
+    "....AAAAAAAA....",
+    "...AAADDDDAAA...",
+    "...AADCCCCDAA...",
+    "....AADDDDAA....",
+    "..SSAAAAAAAA....",
+    ".SSSLAAAAAAAAB..",
+    ".SSSLAAACAAAAB..",
+    ".SSSLAAAAAAAAB..",
+    "..SSDDDDDDDD....",
+    "....DDD..DDD....",
+    "....AAA..AAA....",
+    "....DDD..DDD....",
+    "................",
+    "................",
+    "................",
+  ];
+  const armor1 = [
+    "................",
+    ".....AAAAAA.....",
+    "....AAAAAAAA....",
+    "...AAADDDDAAA...",
+    "...AADCCCCDAA...",
+    "....AADDDDAA....",
+    "..SSAAAAAAAA....",
+    ".SSSLAAAAAAAAB..",
+    ".SSSLAAACAAAAB..",
+    ".SSSLAAAAAAAAB..",
+    "..SSDDDDDDDD....",
+    "...DDD....DDD...",
+    "...AAA....AAA...",
+    "................",
+    "................",
+    "................",
+  ];
+  buildSpritesheet(
+    scene,
+    "rune_armor",
+    16,
+    16,
+    [armor0, armor1],
+    { A: "#6c7693", D: "#383f54", C: "#4de3c8", S: "#a4b0cf", L: "#e2e8f5", B: "#b8c2db" },
+    2
+  );
+
+  // Rune Skull (floating cross-shooter) 16x16 @2x
+  const skull0 = [
+    "....PPPPPPPP....",
+    "..PPWWWWWWWWPP..",
+    ".PWWWWWWWWWWWWP.",
+    ".PWWWWWWWWWWWWP.",
+    ".PWWVVWWWWVVWWP.",
+    ".PWWVCWWWWCVWWP.",
+    ".PWWWWWWWWWWWWP.",
+    "..PWWWWWWWWWPP..",
+    "...PWWPWWPWWP...",
+    "...PPPPPPPPPP...",
+    "....PP....PP....",
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+  ];
+  const skull1 = [
+    "................",
+    "....PPPPPPPP....",
+    "..PPWWWWWWWWPP..",
+    ".PWWWWWWWWWWWWP.",
+    ".PWWWWWWWWWWWWP.",
+    ".PWWVVWWWWVVWWP.",
+    ".PWWVCWWWWCVWWP.",
+    ".PWWWWWWWWWWWWP.",
+    "..PWWWWWWWWWPP..",
+    "...PWWPWWPWWP...",
+    "...PPPPPPPPPP...",
+    "....PP....PP....",
+    "................",
+    "................",
+    "................",
+    "................",
+  ];
+  buildSpritesheet(
+    scene,
+    "rune_skull",
+    16,
+    16,
+    [skull0, skull1],
+    { P: "#7b4bb7", W: "#e8e6f2", V: "#231936", C: "#f06595" },
+    2
+  );
+
+  // Projectiles (8x8 @2x = 16x16)
+  buildStaticSprite(
+    scene,
+    "projectile_thorn",
+    [
+      "..GGGG..",
+      ".GLLLLG.",
+      "GLYYYYLG",
+      "GLYYYYLG",
+      ".GLLLLG.",
+      "..GGGG..",
+      "........",
+      "........",
+    ],
+    { G: "#2f7a3e", L: "#80ed99", Y: "#ffe066" },
+    2
+  );
+  buildStaticSprite(
+    scene,
+    "projectile_rune",
+    [
+      "..PPPP..",
+      ".PMMMMP.",
+      "PMWWWWMP",
+      "PMWWWWMP",
+      ".PMMMMP.",
+      "..PPPP..",
+      "........",
+      "........",
+    ],
+    { P: "#7b4bb7", M: "#f06595", W: "#ffffff" },
+    2
+  );
+
+  // Piece 3: Fragmento de Luz (golden prism) 16x16 @2x
+  buildStaticSprite(
+    scene,
+    "piece_light",
+    [
+      ".......YY.......",
+      "......YLLY......",
+      ".....YLWWLY.....",
+      "....YLWWWWLY....",
+      "...YLWWYYWWLY...",
+      "..YLWWYYYYWWLY..",
+      "..YYYYYYYYYYYY..",
+      "...DDDDYYDDDD...",
+      "....DDDDDDDD....",
+      ".....DDDDDD.....",
+      "......DDDD......",
+      ".......DD.......",
+      "................",
+      "................",
+      "................",
+      "................",
+    ],
+    { Y: "#f5c542", L: "#fff3b0", W: "#ffffff", D: "#b57c14" },
+    2
+  );
+
+  // Assembled Offering: Corazón del Valle (tri-color crystal heart) 16x16 @2x
+  buildStaticSprite(
+    scene,
+    "offering_heart",
+    [
+      "................",
+      "..GGGG....BBBB..",
+      ".GGLLGG..BBLLBB.",
+      "GGGWWGGGGWWBBBB.",
+      "GGGYYYYYYYYBBBB.",
+      ".GGYYYYYYYYBBB..",
+      "..GGYYYYYYBBB...",
+      "...GGYYYYBBB....",
+      "....GGYYBBB.....",
+      ".....GGYBB......",
+      "......GGB.......",
+      ".......B........",
+      "................",
+      "................",
+      "................",
+      "................",
+    ],
+    { G: "#59e385", L: "#b8fff3", W: "#ffffff", B: "#4da6ff", Y: "#f5c542" },
+    2
+  );
+
+  // Water / River & Retractable Bridge tiles (16x16 @2x = 32x32)
+  buildStaticSprite(
+    scene,
+    "tile_water",
+    [
+      "BBBBBBBBBBBBBBBB",
+      "BLLLBBBBBBBBBBBB",
+      "BBBBBBBBBBBBLLLB",
+      "BBBBBBLLBBBBBBBB",
+      "BBBBBBBBBBBBBBBB",
+      "BBBBBBBBBBBBBBBB",
+      "BBLLLLBBBBBBBBBB",
+      "BBBBBBBBBBLLBBBB",
+      "BBBBBBBBBBBBBBBB",
+      "BBBBBBBBBBBBBBBB",
+      "BBBBLLLBBBBBBBBB",
+      "BBBBBBBBBBBBLLBB",
+      "BBBBBBBBBBBBBBBB",
+      "BLLBBBBBBBBBBBBB",
+      "BBBBBBBBLLLBBBBB",
+      "BBBBBBBBBBBBBBBB",
+    ],
+    { B: "#1e5799", L: "#5ca9e6" },
+    2
+  );
+  buildStaticSprite(
+    scene,
+    "tile_bridge_off",
+    [
+      "BBBBBBBBBBBBBBBB",
+      "DDDDDDDDDDDDDDDD",
+      "BLLLBBBBBBBBBBBB",
+      "BBBBBBBBBBBBLLLB",
+      "BBBBBBLLBBBBBBBB",
+      "BBBBBBBBBBBBBBBB",
+      "BBBBBBBBBBBBBBBB",
+      "BBLLLLBBBBBBBBBB",
+      "BBBBBBBBBBLLBBBB",
+      "BBBBBBBBBBBBBBBB",
+      "BBBBLLLBBBBBBBBB",
+      "BBBBBBBBBBBBLLBB",
+      "BBBBBBBBBBBBBBBB",
+      "BLLBBBBBBBBBBBBB",
+      "DDDDDDDDDDDDDDDD",
+      "BBBBBBBBBBBBBBBB",
+    ],
+    { B: "#1e5799", L: "#5ca9e6", D: "#5c3b20" },
+    2
+  );
+  buildStaticSprite(
+    scene,
+    "tile_bridge_on",
+    [
+      "DDDDDDDDDDDDDDDD",
+      "WWWWWWWWWWWWWWWW",
+      "BBBBBBBBBBBBBBBB",
+      "WWWWWWWWWWWWWWWW",
+      "BBBBBBBBBBBBBBBB",
+      "WWWWWWWWWWWWWWWW",
+      "BBBBBBBBBBBBBBBB",
+      "WWWWWWWWWWWWWWWW",
+      "BBBBBBBBBBBBBBBB",
+      "WWWWWWWWWWWWWWWW",
+      "BBBBBBBBBBBBBBBB",
+      "WWWWWWWWWWWWWWWW",
+      "BBBBBBBBBBBBBBBB",
+      "WWWWWWWWWWWWWWWW",
+      "BBBBBBBBBBBBBBBB",
+      "DDDDDDDDDDDDDDDD",
+    ],
+    { D: "#4a2c15", W: "#9c6334", B: "#734622" },
+    2
+  );
+
+  // Catacombs tiles (16x16 @2x = 32x32)
+  buildStaticSprite(
+    scene,
+    "tile_catacomb_floor",
+    [
+      "AAAAAAAAAAAAAAAA",
+      "ABBBBBBBBBBBBBBA",
+      "ABBBBBBBBBBBBBBA",
+      "ABBBCBBBBBBCBBBA",
+      "ABBBBBBBBBBBBBBA",
+      "ABBBBBBBBBBBBBBA",
+      "ABBBBBBBBBBBBBBA",
+      "AAAAAAAAAAAAAAAA",
+      "BBBBBBBBAABBBBBB",
+      "BBBBBBBBAABBBBBB",
+      "BBBBBBBBAABBCBBB",
+      "BBCBBBBBAABBBBBB",
+      "BBBBBBBBAABBBBBB",
+      "BBBBBBBBAABBBBBB",
+      "BBBBBBBBAABBBBBB",
+      "AAAAAAAAAAAAAAAA",
+    ],
+    { A: "#1e1b2e", B: "#2b2740", C: "#4e3c78" },
+    2
+  );
+  buildStaticSprite(
+    scene,
+    "tile_catacomb_wall",
+    [
+      "LLLLLLLLLLLLLLLL",
+      "LBBBBBBBBBBBBDDL",
+      "LBBBCBBBBBBBBDDL",
+      "LDDDDDDDDDDDDDDL",
+      "LLLLLLLLLLLLLLLL",
+      "LBBBBDDLBBBBBBBL",
+      "LBBBBDDLBBBCBBBL",
+      "LDDDDDDLDDDDDDDL",
+      "LLLLLLLLLLLLLLLL",
+      "LBBBBBBBBDDLBBBL",
+      "LBBBBBBBBDDLBBBL",
+      "LDDDDDDDDDDLDDDL",
+      "LLLLLLLLLLLLLLLL",
+      "LBBDDLBBBBBBBBBL",
+      "LBBDDLBBBBBBBBBL",
+      "DDDDDDDDDDDDDDDD",
+    ],
+    { L: "#65588a", B: "#433a61", D: "#231e36", C: "#4de3c8" },
+    2
+  );
+
+  // Timed Spike Trap (down / up) 16x16 @2x
+  buildStaticSprite(
+    scene,
+    "spike_down",
+    [
+      "................",
+      ".BBBBBBBBBBBBBB.",
+      ".BCCCCCCCCCCCCB.",
+      ".BC..C....C..CB.",
+      ".BCCCCCCCCCCCCB.",
+      ".BCCCCCCCCCCCCB.",
+      ".BC..C....C..CB.",
+      ".BCCCCCCCCCCCCB.",
+      ".BCCCCCCCCCCCCB.",
+      ".BC..C....C..CB.",
+      ".BCCCCCCCCCCCCB.",
+      ".BCCCCCCCCCCCCB.",
+      ".BC..C....C..CB.",
+      ".BCCCCCCCCCCCCB.",
+      ".BBBBBBBBBBBBBB.",
+      "................",
+    ],
+    { B: "#1e1b2e", C: "#3a3552" },
+    2
+  );
+  buildStaticSprite(
+    scene,
+    "spike_up",
+    [
+      "................",
+      ".BBBBBBBBBBBBBB.",
+      ".BCWWCWWWWCWWCB.",
+      ".BWWWWWWWWWWWWB.",
+      ".BWWWWWWWWWWWWB.",
+      ".BCSSCWWWWCSSCB.",
+      ".BCWWCWWWWCWWCB.",
+      ".BWWWWWWWWWWWWB.",
+      ".BCSSCWWWWCSSCB.",
+      ".BCWWCWWWWCWWCB.",
+      ".BWWWWWWWWWWWWB.",
+      ".BCSSCWWWWCSSCB.",
+      ".BCWWCWWWWCWWCB.",
+      ".BCCCCCCCCCCCCB.",
+      ".BBBBBBBBBBBBBB.",
+      "................",
+    ],
+    { B: "#1e1b2e", C: "#3a3552", W: "#e2e8f5", S: "#8b94ad" },
+    2
+  );
+
+  // Lever (off / on) 16x16 @2x
+  buildStaticSprite(
+    scene,
+    "lever_off",
+    [
+      "................",
+      "..........RR....",
+      ".........RRRR...",
+      "........SSRR....",
+      ".......SS.......",
+      "......SS........",
+      ".....SS.........",
+      "....BBBBBBBB....",
+      "...BDDDDDDDDB...",
+      "...BBBBBBBBBB...",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+    ],
+    { R: "#e84855", S: "#b8c2db", B: "#5d6478", D: "#2f3342" },
+    2
+  );
+  buildStaticSprite(
+    scene,
+    "lever_on",
+    [
+      "................",
+      "....GG..........",
+      "...GGGG.........",
+      "....GGSS........",
+      ".......SS.......",
+      "........SS......",
+      ".........SS.....",
+      "....BBBBBBBB....",
+      "...BDDDDDDDDB...",
+      "...BBBBBBBBBB...",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+    ],
+    { G: "#4de3c8", S: "#b8c2db", B: "#5d6478", D: "#2f3342" },
+    2
+  );
+
+  // Runic Crystal (off / on) 16x16 @2x
+  buildStaticSprite(
+    scene,
+    "crystal_off",
+    [
+      ".......BB.......",
+      "......BSSB......",
+      ".....BSSSSB.....",
+      "....BSSSSSSB....",
+      "....BSSDDSSB....",
+      "....BSSDDSSB....",
+      ".....BSSSSB.....",
+      "......BSSB......",
+      "....PPPPPPPP....",
+      "...PDDDDDDDDP...",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+    ],
+    { B: "#3c435c", S: "#6c7693", D: "#4a5169", P: "#433a61" },
+    2
+  );
+  buildStaticSprite(
+    scene,
+    "crystal_on",
+    [
+      ".......CC.......",
+      "......CWWC......",
+      ".....CWCCWC.....",
+      "....CWCCCCWC....",
+      "....CWCCCCWC....",
+      "....CWCCCCWC....",
+      ".....CWCCWC.....",
+      "......CWWC......",
+      "....PPPPPPPP....",
+      "...PDDDDDDDDP...",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+    ],
+    { C: "#4de3c8", W: "#ffffff", P: "#433a61", D: "#231e36" },
+    2
+  );
 }
 
 export function registerAnimations(scene: Phaser.Scene): void {
@@ -1259,6 +1760,9 @@ export function registerAnimations(scene: Phaser.Scene): void {
     { key: "giant-slime-hop", texture: "giant_slime", frameRate: 4 },
     { key: "bat-fly", texture: "bat", frameRate: 8 },
     { key: "troll-walk", texture: "troll", frameRate: 5 },
+    { key: "thorn-idle", texture: "thorn_spirit", frameRate: 3 },
+    { key: "armor-walk", texture: "rune_armor", frameRate: 6 },
+    { key: "skull-float", texture: "rune_skull", frameRate: 5 },
     { key: "fire-burn", texture: "campfire", frameRate: 6 },
     { key: "torch-burn", texture: "torch", frameRate: 7 },
   ];

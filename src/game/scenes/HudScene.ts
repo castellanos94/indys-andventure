@@ -237,6 +237,7 @@ export class HudScene extends Phaser.Scene {
       this.pauseOverlay.setVisible(false);
       this.touchControls.setOverlayHidden(false);
       this.scene.stop("PlayScene");
+      sfx.setBiomeMusic(null);
       sfx.unlock();
       gameState.resetRun();
       this.scene.start("PlayScene", { levelId: 1 });

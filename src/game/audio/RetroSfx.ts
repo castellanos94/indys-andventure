@@ -1,7 +1,28 @@
-import { gameState } from "../state/GameState";
+import { GAME_EVENTS, gameState } from "../state/GameState";
+
+export type MusicBiome = "dungeon" | "forest" | "catacombs" | null;
+
+const BIOME_SCALES: Record<Exclude<MusicBiome, null>, number[]> = {
+  dungeon: [220, 261.63, 293.66, 329.63, 293.66, 261.63, 246.94, 196],
+  forest: [261.63, 329.63, 392.0, 440.0, 392.0, 329.63, 293.66, 261.63],
+  catacombs: [196, 233.08, 261.63, 293.66, 233.08, 220.0, 196.0, 174.61],
+};
 
 class RetroSfxManager {
   private ctx: AudioContext | null = null;
+  private musicBiome: MusicBiome = null;
+  private musicTimer: number | null = null;
+  private stepIdx = 0;
+
+  constructor() {
+    GAME_EVENTS.on("stateChanged", () => {
+      if (gameState.snapshot.muted) {
+        this.stopBiomeLoop();
+      } else if (this.musicBiome && this.musicTimer === null) {
+        this.startBiomeLoop();
+      }
+    });
+  }
 
   private ensureContext(): AudioContext | null {
     if (gameState.snapshot.muted) return null;
@@ -49,6 +70,36 @@ class RetroSfxManager {
     osc.stop(start + duration);
   }
 
+  setBiomeMusic(biome: MusicBiome): void {
+    if (this.musicBiome === biome) return;
+    this.musicBiome = biome;
+    this.stepIdx = 0;
+    this.stopBiomeLoop();
+    if (biome && !gameState.snapshot.muted) {
+      this.startBiomeLoop();
+    }
+  }
+
+  private startBiomeLoop(): void {
+    if (typeof window === "undefined" || this.musicTimer !== null || !this.musicBiome) return;
+    const intervalMs = this.musicBiome === "forest" ? 420 : 480;
+    this.musicTimer = window.setInterval(() => {
+      if (!this.musicBiome || gameState.snapshot.muted) return;
+      const scale = BIOME_SCALES[this.musicBiome];
+      const freq = scale[this.stepIdx % scale.length];
+      this.stepIdx += 1;
+      const wave: OscillatorType = this.musicBiome === "forest" ? "triangle" : "sine";
+      this.tone(freq, 0.32, wave, 0.022, 0);
+    }, intervalMs);
+  }
+
+  private stopBiomeLoop(): void {
+    if (this.musicTimer !== null && typeof window !== "undefined") {
+      window.clearInterval(this.musicTimer);
+      this.musicTimer = null;
+    }
+  }
+
   pickup(): void {
     this.tone(587.33, 0.08, "triangle", 0.1, 0);
     this.tone(880, 0.14, "triangle", 0.1, 0.07);
@@ -62,6 +113,18 @@ class RetroSfxManager {
 
   hurt(): void {
     this.tone(180, 0.18, "sawtooth", 0.11, 0, 55);
+  }
+
+  clang(): void {
+    this.tone(920, 0.06, "square", 0.07, 0, 620);
+  }
+
+  lever(): void {
+    this.tone(330, 0.07, "square", 0.07, 0, 495);
+  }
+
+  crystal(): void {
+    this.tone(740, 0.09, "sine", 0.09, 0, 1108);
   }
 
   dash(): void {
