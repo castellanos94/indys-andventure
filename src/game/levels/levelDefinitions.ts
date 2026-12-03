@@ -52,7 +52,7 @@ export const LEVEL_DEFINITIONS: Record<number, LevelDefinition> = {
           {
             speaker: "Ikki",
             portraitKey: "portrait_ikki",
-            text: "¡Miau! Por fin llegas, Chei. Estas ruinas son antiguas, así que prueba moverte con calma [WASD/Flechas] y usa tu Dash [Shift] para cruzar espacios rápidos.",
+            text: "¡Miau! Por fin llegas, Chei. Estas ruinas son antiguas, así que prueba moverte con calma [WASD/Flechas], usa tu Dash [Shift] o ataca con [J].",
           },
           {
             speaker: "Ikki",
@@ -64,7 +64,7 @@ export const LEVEL_DEFINITIONS: Record<number, LevelDefinition> = {
           {
             speaker: "Ikki",
             portraitKey: "portrait_ikki",
-            text: "¡Prrrr! Recuerda: puedes romper las vasijas de la siguiente sala haciendo Dash [Shift] contra ellas.",
+            text: "¡Prrrr! Puedes romper las vasijas de la siguiente sala con tu ataque [J] o haciendo Dash [Shift].",
           },
         ],
       },
@@ -107,7 +107,7 @@ export const LEVEL_DEFINITIONS: Record<number, LevelDefinition> = {
           {
             speaker: "Meelo",
             portraitKey: "portrait_meelo",
-            text: "Mantén la distancia, esquiva sus saltos con [Shift] (solo quitan 1/3 de corazón) y no dejes que te rodeen.",
+            text: "Mantén la distancia, golpéalos con [J] o esquívalos con [Shift]. Sus saltos duelen poco, pero si te rodean te agotarán rápido.",
           },
         ],
         repeatDialogue: [
@@ -175,6 +175,7 @@ export const LEVEL_DEFINITIONS: Record<number, LevelDefinition> = {
       { tx: 17, ty: 6, drop: "coin" },
       { tx: 27, ty: 8, drop: "mini_heart" },
     ],
+    treats: [{ tx: 2, ty: 12 }],
     torches: [
       { tx: 2, ty: 16 },
       { tx: 14, ty: 19 },
@@ -195,7 +196,7 @@ export const LEVEL_DEFINITIONS: Record<number, LevelDefinition> = {
 
   2: {
     id: 2,
-    nextLevelId: null, // Sprint 2 adds Level 3!
+    nextLevelId: 3,
     chapterLabel: "Capítulo 1: Las Ruinas del Sello",
     title: "2. Galerías Antiguas",
     biome: "dungeon",
@@ -301,6 +302,7 @@ export const LEVEL_DEFINITIONS: Record<number, LevelDefinition> = {
       { tx: 19, ty: 24, drop: "mini_heart" },
       { tx: 39, ty: 3, drop: "coin" },
     ],
+    treats: [{ tx: 2, ty: 13 }],
     torches: [
       { tx: 13, ty: 12 },
       { tx: 27, ty: 12 },
@@ -326,7 +328,121 @@ export const LEVEL_DEFINITIONS: Record<number, LevelDefinition> = {
       heading: "1.ª Pieza Recuperada: Fragmento de Raíz",
       speaker: "Mahala",
       portraitKey: "portrait_mahala",
-      text: "¡Increíble, Chei! Ya tienes el Fragmento de Raíz. Las notas del santuario indican que el segundo fragmento —el de Agua— fue absorbido por una criatura enorme en el Santuario de la Reliquia (Sprint 2).",
+      text: "¡Increíble, Chei! Ya tienes el Fragmento de Raíz. Las inscripciones revelan que el segundo fragmento —el de Agua— fue absorbido por una criatura gigante más abajo. Recuerda activar la habilidad de tu compañero con [Q].",
+    },
+  },
+
+  3: {
+    id: 3,
+    nextLevelId: null, // Chapter 2 begins in Sprint 3
+    chapterLabel: "Capítulo 1: Las Ruinas del Sello",
+    title: "3. Santuario de la Reliquia",
+    biome: "dungeon",
+    floorTint: 0xa2c4e0,
+    wallTint: 0x89a9c7,
+    initialObjective: "Derrota al Slime Gigante para recuperar el Fragmento de Agua",
+    map: [
+      "##########################################", // 0
+      "##########################################", // 1
+      "#..........#..................#..........#", // 2
+      "#..........#..................#..........#", // 3
+      "#..........#..................#..........#", // 4
+      "#..........######........######..........#", // 5
+      "#....##............................##....#", // 6
+      "#....##............................##....#", // 7
+      "#...............##....##.................#", // 8
+      "#...............##....##.................#", // 9
+      "#........................................#", // 10
+      "#.......###..................###.........#", // 11
+      "#.......###..................###.........#", // 12
+      "#........................................#", // 13
+      "#...............##....##.................#", // 14
+      "#...............##....##.................#", // 15
+      "#........................................#", // 16
+      "##################....###########..#######", // 17
+      "#..........#..................#..........#", // 18
+      "#..........#..................#..........#", // 19
+      "#....##....c..................#....##....#", // 20
+      "#....##....c..................#....##....#", // 21
+      "#..........#..................#..........#", // 22
+      "#..........#..................#..........#", // 23
+      "#..........#..................#..........#", // 24
+      "############.............................#", // 25
+      "#........................................#", // 26
+      "##########################################", // 27
+    ],
+    playerSpawn: { tx: 20, ty: 24 },
+    cats: [
+      {
+        id: "ikki",
+        tx: 16,
+        ty: 24,
+        label: "Ikki",
+        healHeartsOnFirstTalk: 1,
+        initialDialogue: [
+          {
+            speaker: "Ikki",
+            portraitKey: "portrait_ikki",
+            text: "¡Escucha ese chapoteo en la cámara central! Un Slime Gigante absorbió el Fragmento de Agua.",
+          },
+          {
+            speaker: "Ikki",
+            portraitKey: "portrait_ikki",
+            text: "Usa tu ataque [J] para herirlo y [Q] para activar la habilidad de tu gato compañero. ¡Ten cuidado cuando se divida!",
+          },
+        ],
+        repeatDialogue: [
+          {
+            speaker: "Ikki",
+            portraitKey: "portrait_ikki",
+            text: "Si reúnes 3 cascabeles dorados entre las ruinas, ¡tu energía máxima aumentará un corazón entero!",
+          },
+        ],
+      },
+    ],
+    enemies: [
+      { kind: "giant_slime", tx: 21, ty: 11, patrolAxis: "x", speed: 78, aggroRadius: 170 },
+      { kind: "bat", tx: 7, ty: 10, patrolAxis: "diag", speed: 92, aggroRadius: 115 },
+      { kind: "bat", tx: 35, ty: 10, patrolAxis: "diag", speed: 92, aggroRadius: 115 },
+      { kind: "slime", tx: 14, ty: 20, patrolAxis: "y", speed: 85 },
+      { kind: "slime", tx: 27, ty: 20, patrolAxis: "y", speed: -85 },
+    ],
+    jars: [
+      { tx: 3, ty: 18, drop: "mini_heart" },
+      { tx: 3, ty: 19, drop: "coin" },
+      { tx: 12, ty: 23, drop: "mini_heart" },
+      { tx: 29, ty: 23, drop: "mini_heart" },
+      { tx: 38, ty: 4, drop: "coin" },
+      { tx: 38, ty: 23, drop: "mini_heart" },
+    ],
+    treats: [{ tx: 4, ty: 23 }],
+    torches: [
+      { tx: 16, ty: 17 },
+      { tx: 21, ty: 17 },
+      { tx: 11, ty: 5 },
+      { tx: 30, ty: 5 },
+      { tx: 3, ty: 3 },
+      { tx: 38, ty: 3 },
+    ],
+    piece: {
+      tx: 21,
+      ty: 4,
+      name: "Fragmento de Agua",
+      textureKey: "piece_water",
+      pickupDialogue: [
+        {
+          speaker: "Chei",
+          portraitKey: "portrait_chei",
+          text: "¡El Fragmento de Agua! Ya tenemos dos piezas de la ofrenda. El portón hacia el Bosque Petrificado está abierto.",
+        },
+      ],
+    },
+    doorPos: { tx: 21, ty: 2, requiresKey: false, requiresPiece: true },
+    transitionNote: {
+      heading: "Capítulo 1 Completado · 2.ª Pieza Recuperada",
+      speaker: "Mahala",
+      portraitKey: "portrait_mahala",
+      text: "¡Venciste al Slime Gigante y recuperaste el Fragmento de Agua! Ya saliste de las ruinas subterráneas. En el Bosque Petrificado nos espera la última pieza: el Fragmento de Luz.",
     },
   },
 };

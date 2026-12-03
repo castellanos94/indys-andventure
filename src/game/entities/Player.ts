@@ -12,6 +12,13 @@ interface MovementKeys {
   s: Phaser.Input.Keyboard.Key;
   d: Phaser.Input.Keyboard.Key;
   shift: Phaser.Input.Keyboard.Key;
+  j: Phaser.Input.Keyboard.Key;
+}
+
+export interface AttackStrike {
+  x: number;
+  y: number;
+  radius: number;
 }
 
 export class Player {
@@ -19,13 +26,16 @@ export class Player {
   private scene: Phaser.Scene;
   private keys: MovementKeys;
 
-  private readonly walkSpeed = 165;
+  private readonly baseWalkSpeed = 165;
   private readonly dashSpeed = 420;
   private readonly dashDurationMs = 150;
   private readonly dashCooldownMs = 650;
+  private readonly attackCooldownMs = 340;
 
   private dashTimer = 0;
   private dashCooldown = 0;
+  private attackCooldown = 0;
+  private speedBoostTimer = 0;
   private invulnTimer = 0;
   private knockbackTimer = 0;
   private lastDir = new Phaser.Math.Vector2(1, 0);
@@ -51,6 +61,7 @@ export class Player {
       s: kb.addKey(Phaser.Input.Keyboard.KeyCodes.S),
       d: kb.addKey(Phaser.Input.Keyboard.KeyCodes.D),
       shift: kb.addKey(Phaser.Input.Keyboard.KeyCodes.SHIFT),
+      j: kb.addKey(Phaser.Input.Keyboard.KeyCodes.J),
     };
   }
 
@@ -60,6 +71,11 @@ export class Player {
 
   get isDashing(): boolean {
     return this.dashTimer > 0;
+  }
+
+  grantSpeedBoost(durationMs: number): void {
+    this.dashCooldown = 0;
+    this.speedBoostTimer = Math.max(this.speedBoostTimer, durationMs);
   }
 
   stop(): void {
@@ -78,7 +94,11 @@ export class Player {
     this.sprite.setVelocity(dir.x * 240, dir.y * 240);
   }
 
-  update(deltaMs: number, canMove: boolean): void {
+  update(deltaMs: number, canMove: boolean, onAttack?: (strike: AttackStrike) => void): void {
+    if (this.speedBoostTimer > 0) {
+      this.speedBoostTimer = Math.max(0, this.speedBoostTimer - deltaMs);
+    }
+
     if (this.invulnTimer > 0) {
       this.invulnTimer = Math.max(0, this.invulnTimer - deltaMs);
       this.sprite.setAlpha(Math.floor(this.invulnTimer / 70) % 2 === 0 ? 0.35 : 1);
@@ -86,8 +106,17 @@ export class Player {
       this.sprite.setAlpha(1);
     }
 
+    if (this.speedBoostTimer > 0) {
+      this.sprite.setTint(0xfff099);
+    } else {
+      this.sprite.clearTint();
+    }
+
     if (this.dashCooldown > 0) {
       this.dashCooldown = Math.max(0, this.dashCooldown - deltaMs);
+    }
+    if (this.attackCooldown > 0) {
+      this.attackCooldown = Math.max(0, this.attackCooldown - deltaMs);
     }
 
     if (!canMove) {
@@ -98,6 +127,12 @@ export class Player {
     if (this.knockbackTimer > 0) {
       this.knockbackTimer = Math.max(0, this.knockbackTimer - deltaMs);
       return;
+    }
+
+    const attackPressed =
+      Phaser.Input.Keyboard.JustDown(this.keys.j) || virtualInput.consumeAttack();
+    if (attackPressed && this.attackCooldown <= 0 && onAttack) {
+      this.performAttack(onAttack);
     }
 
     if (this.dashTimer > 0) {
@@ -123,7 +158,9 @@ export class Player {
       if (vec.x < 0) this.sprite.setFlipX(true);
       else if (vec.x > 0) this.sprite.setFlipX(false);
 
-      this.sprite.setVelocity(vec.x * this.walkSpeed, vec.y * this.walkSpeed);
+      const currentSpeed =
+        this.speedBoostTimer > 0 ? this.baseWalkSpeed * 1.38 : this.baseWalkSpeed;
+      this.sprite.setVelocity(vec.x * currentSpeed, vec.y * currentSpeed);
       if (!this.sprite.anims.isPlaying) {
         this.sprite.play("indy-walk");
       }
@@ -138,6 +175,30 @@ export class Player {
     }
   }
 
+  private performAttack(onAttack: (strike: AttackStrike) => void): void {
+    this.attackCooldown = this.attackCooldownMs;
+    sfx.slash();
+
+    const reach = 28;
+    const sx = this.sprite.x + this.lastDir.x * reach;
+    const sy = this.sprite.y + this.lastDir.y * reach;
+
+    const arc = this.scene.add
+      .image(sx, sy, "slash_arc")
+      .setDepth(13)
+      .setRotation(this.lastDir.angle() + Math.PI / 2);
+
+    this.scene.tweens.add({
+      targets: arc,
+      alpha: 0,
+      scale: 1.25,
+      duration: 150,
+      onComplete: () => arc.destroy(),
+    });
+
+    onAttack({ x: sx, y: sy, radius: 28 });
+  }
+
   private triggerDash(): void {
     this.dashTimer = this.dashDurationMs;
     this.dashCooldown = this.dashCooldownMs;
@@ -150,7 +211,7 @@ export class Player {
       .image(this.sprite.x, this.sprite.y, "indy", this.sprite.frame.name)
       .setFlipX(this.sprite.flipX)
       .setAlpha(0.45)
-      .setTint(0x88e8ff)
+      .setTint(this.speedBoostTimer > 0 ? 0xf5c542 : 0x88e8ff)
       .setDepth(9);
 
     this.scene.tweens.add({

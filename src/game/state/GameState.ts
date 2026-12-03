@@ -26,8 +26,8 @@ export const COMPANION_CATALOG: Record<CatId, CompanionMeta> = {
     id: "ikki",
     name: "Ikki",
     role: "Exploradora ágil",
-    skillName: "Impulso Felino (CD 6s)",
-    skillSummary: "Recarga tu Dash y acelera el paso 2.5s",
+    skillName: "Impulso Felino",
+    skillSummary: "Recarga tu Dash y aumenta tu velocidad por unos segundos",
     portraitKey: "portrait_ikki",
     spriteKey: "cat_ikki",
     animKey: "cat-ikki-idle",
@@ -36,8 +36,8 @@ export const COMPANION_CATALOG: Record<CatId, CompanionMeta> = {
     id: "jinora",
     name: "Jinora",
     role: "Rastreadora de secretos",
-    skillName: "Ojo de Cazadora (CD 8s)",
-    skillSummary: "Señala llaves, piezas y muros secretos",
+    skillName: "Ojo de Cazadora",
+    skillSummary: "Señala llaves, fragmentos o muros secretos cercanos",
     portraitKey: "portrait_jinora",
     spriteKey: "cat_jinora",
     animKey: "cat-jinora-idle",
@@ -46,8 +46,8 @@ export const COMPANION_CATALOG: Record<CatId, CompanionMeta> = {
     id: "meelo",
     name: "Meelo",
     role: "Centinela protector",
-    skillName: "Maullido Guardián (CD 10s)",
-    skillSummary: "Empuja y aturde 1.8s a enemigos cercanos",
+    skillName: "Maullido Guardián",
+    skillSummary: "Empuja y aturde por un momento a enemigos cercanos",
     portraitKey: "portrait_meelo",
     spriteKey: "cat_meelo",
     animKey: "cat-meelo-idle",
@@ -56,8 +56,8 @@ export const COMPANION_CATALOG: Record<CatId, CompanionMeta> = {
     id: "pantalones",
     name: "Pantalones",
     role: "Guardián místico",
-    skillName: "Aura Serena (CD 14s)",
-    skillSummary: "Restaura +1/3 corazón (máx. 2 veces/nivel)",
+    skillName: "Aura Serena",
+    skillSummary: "Recupera un poco de energía vital (hasta 2 veces por zona)",
     portraitKey: "portrait_pantalones",
     spriteKey: "cat_pantalones",
     animKey: "cat-pantalones-idle",
@@ -75,6 +75,7 @@ export interface GameProgress {
   objective: string;
   catsPetted: number;
   coins: number;
+  treats: number;
   activeCompanion: CatId | null;
   unlockedCompanions: CatId[];
   muted: boolean;
@@ -91,6 +92,7 @@ const DEFAULT_STATE: GameProgress = {
   objective: "Explora el patio tranquilo y habla con Ikki [E]",
   catsPetted: 0,
   coins: 0,
+  treats: 0,
   activeCompanion: null,
   unlockedCompanions: [],
   muted: false,
@@ -155,6 +157,19 @@ class GameStateStore {
   addCoins(amount: number): void {
     this.state.coins += amount;
     this.emit();
+  }
+
+  addTreat(): boolean {
+    this.state.treats += 1;
+    let upgradedHeart = false;
+    // Every 3 cat treats permanently grants +1 max heart and restores 1 heart
+    if (this.state.treats % 3 === 0) {
+      this.state.maxHp += HEART_UNITS;
+      this.state.hp = Math.min(this.state.maxHp, this.state.hp + HEART_UNITS);
+      upgradedHeart = true;
+    }
+    this.emit();
+    return upgradedHeart;
   }
 
   unlockCompanion(cat: CatId): void {

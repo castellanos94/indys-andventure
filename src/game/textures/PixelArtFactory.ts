@@ -1101,6 +1101,150 @@ export function generatePixelArtAssets(scene: Phaser.Scene): void {
     { Y: "#ffe066", O: "#ff922b", R: "#e03131", T: "#7a4e2d", B: "#4a4e69" },
     2
   );
+
+  // Explorer slash arc (16x16 @2x = 32x32)
+  buildStaticSprite(
+    scene,
+    "slash_arc",
+    [
+      "......WWWW......",
+      "....WWCCCCWW....",
+      "...WCCCCCCCCW...",
+      "..WCCCC..CCCCW..",
+      "..WCCC....CCCW..",
+      "...WCC....CCW...",
+      "....WW....WW....",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+    ],
+    { W: "#ffffff", C: "#4de3c8" },
+    2
+  );
+
+  // Piece 2: Fragmento de Agua (blue translucent crystal) 16x16 @2x
+  buildStaticSprite(
+    scene,
+    "piece_water",
+    [
+      "................",
+      ".......BB.......",
+      "......BLLB......",
+      ".....BLLLLB.....",
+      "....BLWWWWLB....",
+      "...BLLWCCWLLB...",
+      "...BLLCCCCLLB...",
+      "...BCCCCCCCCB...",
+      "....BCCCCCCB....",
+      ".....BCCCCB.....",
+      "......BCCB......",
+      ".......BB.......",
+      "................",
+      "................",
+      "................",
+      "................",
+    ],
+    { B: "#2b6cb0", L: "#63b3ed", W: "#ebf8ff", C: "#4de3c8" },
+    2
+  );
+
+  // Giant Slime Mini-Boss (24x24 @2x = 48x48, 2 frames)
+  const giant0 = [
+    "........................",
+    "..........YYYY..........",
+    ".........YYLLYY.........",
+    "........YYYYYYYY........",
+    ".......GGGGGGGGGG.......",
+    ".....GGGGGGGGGGGGGG.....",
+    "....GGGLLGGGGGGGGGGG....",
+    "...GGGLLLGGGGGGGGGGGG...",
+    "..GGGGGGGGGGGGGGGGGGGG..",
+    "..GGGGGGGGGGGGGGGGGGGG..",
+    "..GGGGGGEEGGGGEEGGGGGG..",
+    "..GGGGGGEEGGGGEEGGGGGG..",
+    "..GGGGGGGGGGGGGGGGGGGG..",
+    "..GGGGGGGGCCCCGGGGGGGG..",
+    "..GGGGGGGCCCCCCGGGGGGG..",
+    "..DDDDDDCCCCCCCCDDDDDD..",
+    "...DDDDDDCCCCCCDDDDDD...",
+    "....DDDDDDDDDDDDDDDD....",
+    ".....DDDDDDDDDDDDDD.....",
+    "........................",
+    "........................",
+    "........................",
+    "........................",
+    "........................",
+  ];
+  const giant1 = [
+    "........................",
+    ".........YYYY...........",
+    "........YYLLYY..........",
+    ".......YYYYYYYY.........",
+    "......GGGGGGGGGG........",
+    "....GGGGGGGGGGGGGG......",
+    "...GGGLLGGGGGGGGGGG.....",
+    "..GGGLLLGGGGGGGGGGGG....",
+    ".GGGGGGGGGGGGGGGGGGGG...",
+    ".GGGGGGGGGGGGGGGGGGGG...",
+    ".GGGGGGEEGGGGEEGGGGGG...",
+    ".GGGGGGEEGGGGEEGGGGGG...",
+    ".GGGGGGGGGGGGGGGGGGGG...",
+    ".GGGGGGGGCCCCGGGGGGGG...",
+    ".GGGGGGGCCCCCCGGGGGGG...",
+    ".DDDDDDCCCCCCCCDDDDDD...",
+    "..DDDDDDCCCCCCDDDDDD....",
+    "...DDDDDDDDDDDDDDDD.....",
+    "....DDDDDDDDDDDDDD......",
+    "........................",
+    "........................",
+    "........................",
+    "........................",
+    "........................",
+  ];
+  buildSpritesheet(
+    scene,
+    "giant_slime",
+    24,
+    24,
+    [giant0, giant1],
+    {
+      G: "#38c172",
+      D: "#1f7a44",
+      L: "#a7f5b4",
+      E: "#141c18",
+      Y: "#f5c542",
+      C: "#4de3c8",
+    },
+    2
+  );
+
+  // Cat Treat collectible (golden bell/fish) 12x12 @2x = 24x24
+  buildStaticSprite(
+    scene,
+    "cat_treat",
+    [
+      "....YYYY....",
+      "...YYLLYY...",
+      "..YYYYYYYY..",
+      "..YYDDDDYY..",
+      "..YYYYYYYY..",
+      "...YYDDYY...",
+      "....YYYY....",
+      ".....YY.....",
+      "............",
+      "............",
+      "............",
+      "............",
+    ],
+    { Y: "#f5c542", L: "#fff3b0", D: "#a66d14" },
+    2
+  );
 }
 
 export function registerAnimations(scene: Phaser.Scene): void {
@@ -1112,6 +1256,7 @@ export function registerAnimations(scene: Phaser.Scene): void {
     { key: "cat-meelo-idle", texture: "cat_meelo", frameRate: 4 },
     { key: "cat-pantalones-idle", texture: "cat_pantalones", frameRate: 4 },
     { key: "slime-hop", texture: "slime", frameRate: 5 },
+    { key: "giant-slime-hop", texture: "giant_slime", frameRate: 4 },
     { key: "bat-fly", texture: "bat", frameRate: 8 },
     { key: "troll-walk", texture: "troll", frameRate: 5 },
     { key: "fire-burn", texture: "campfire", frameRate: 6 },

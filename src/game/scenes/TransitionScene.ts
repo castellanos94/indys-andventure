@@ -77,9 +77,9 @@ export class TransitionScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
-    // Companion selector (slot ready from Sprint 1; active skill executes in Sprint 2)
+    // Companion selector
     this.add
-      .text(cx, 242, "Elige tu Gato Compañero (habilidad activa en Sprint 2):", {
+      .text(cx, 242, "Elige quién te acompañará en la siguiente zona:", {
         fontFamily: "Trebuchet MS, sans-serif",
         fontSize: "13px",
         fontStyle: "bold",

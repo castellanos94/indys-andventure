@@ -31,7 +31,7 @@ export class EndScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     const summary = won
-      ? `Chei y Mahala reunieron la primera pieza de la ofrenda.\n\nCorazones: ${formatHearts(snap.hp)}/${MAX_HEARTS}  ·  Fragmentos: ${snap.offeringPieces}/3  ·  Monedas: ${snap.coins}  ·  Mimos: ${snap.catsPetted}\n(Próximo Sprint: Nivel 3 Mini-Jefe Slime y habilidad del Gato Compañero)`
+      ? `Chei y Mahala reunieron 2 de los 3 fragmentos de la ofrenda.\n\nCorazones: ${formatHearts(snap.hp)}/${MAX_HEARTS}  ·  Fragmentos: ${snap.offeringPieces}/3  ·  Monedas: ${snap.coins}  ·  Mimos: ${snap.catsPetted}\n(Próximamente: El Bosque Petrificado y las Catacumbas Rúnicas)`
       : `Los guardianes detuvieron a Chei.\n\nNivel alcanzado: ${snap.levelTitle}  ·  Fragmentos: ${snap.offeringPieces}/3  ·  Mimos: ${snap.catsPetted}`;
 
     this.add

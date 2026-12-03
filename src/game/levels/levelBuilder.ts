@@ -13,6 +13,9 @@ export interface EnemyConfig {
   speed: number;
   aggroRadius: number;
   damage: number;
+  hp: number;
+  maxHp: number;
+  isBoss: boolean;
   pausedUntil: number;
 }
 
@@ -89,18 +92,27 @@ export function spawnEnemy(
 ): EnemyConfig {
   const textureMap: Record<EnemyKind, string> = {
     slime: "slime",
+    giant_slime: "giant_slime",
     bat: "bat",
     troll: "troll",
   };
   const animMap: Record<EnemyKind, string> = {
     slime: "slime-hop",
+    giant_slime: "giant-slime-hop",
     bat: "bat-fly",
     troll: "troll-walk",
   };
   const damageMap: Record<EnemyKind, number> = {
     slime: DAMAGE_SLIME,
+    giant_slime: DAMAGE_TROLL,
     bat: DAMAGE_BAT,
     troll: DAMAGE_TROLL,
+  };
+  const hpMap: Record<EnemyKind, number> = {
+    slime: 2,
+    giant_slime: 6,
+    bat: 2,
+    troll: 4,
   };
 
   const sprite = scene.physics.add.sprite(x, y, textureMap[kind], 0).setDepth(8);
@@ -112,6 +124,10 @@ export function spawnEnemy(
   if (kind === "slime") {
     body.setSize(22, 16);
     body.setOffset(5, 10);
+  } else if (kind === "giant_slime") {
+    sprite.setScale(1.25);
+    body.setSize(38, 32);
+    body.setOffset(5, 12);
   } else if (kind === "bat") {
     body.setSize(20, 16);
     body.setOffset(6, 8);
@@ -128,6 +144,7 @@ export function spawnEnemy(
     sprite.setVelocity(speed * 0.75, speed * 0.65);
   }
 
+  const maxHp = hpMap[kind];
   return {
     kind,
     sprite,
@@ -135,6 +152,9 @@ export function spawnEnemy(
     speed: Math.abs(speed),
     aggroRadius,
     damage: damageMap[kind],
+    hp: maxHp,
+    maxHp,
+    isBoss: kind === "giant_slime",
     pausedUntil: 0,
   };
 }
@@ -147,9 +167,14 @@ export function updateEnemyBehavior(
   nowMs = 0
 ): void {
   for (const enemy of enemies) {
+    if (!enemy.sprite.active) continue;
     const body = enemy.sprite.body as Phaser.Physics.Arcade.Body;
     if (paused || (enemy.pausedUntil > 0 && nowMs < enemy.pausedUntil)) {
-      body.setVelocity(0, 0);
+      if (enemy.pausedUntil > 0 && nowMs < enemy.pausedUntil && !paused) {
+        enemy.sprite.setTint(0x7cc4ff);
+      } else {
+        body.setVelocity(0, 0);
+      }
       continue;
     }
 
@@ -157,15 +182,18 @@ export function updateEnemyBehavior(
       const dist = Phaser.Math.Distance.Between(enemy.sprite.x, enemy.sprite.y, targetX, targetY);
       if (dist <= enemy.aggroRadius) {
         const angle = Phaser.Math.Angle.Between(enemy.sprite.x, enemy.sprite.y, targetX, targetY);
-        const chaseMult = enemy.kind === "bat" ? 1.25 : 1.12;
+        const chaseMult = enemy.kind === "bat" ? 1.22 : enemy.kind === "giant_slime" ? 1.05 : 1.12;
         const chaseSpeed = enemy.speed * chaseMult;
         body.setVelocity(Math.cos(angle) * chaseSpeed, Math.sin(angle) * chaseSpeed);
-        enemy.sprite.setTint(enemy.kind === "bat" ? 0xd9a6ff : 0xffb3b3);
+        enemy.sprite.setTint(
+          enemy.kind === "bat" ? 0xd9a6ff : enemy.kind === "giant_slime" ? 0xffe066 : 0xffb3b3
+        );
       } else {
         enemy.sprite.clearTint();
         ensurePatrolVelocity(enemy, body);
       }
     } else {
+      enemy.sprite.clearTint();
       ensurePatrolVelocity(enemy, body);
     }
 
@@ -237,13 +265,16 @@ export function updateCatNpcs(
   playerY: number,
   dialogueOpen: boolean,
   interactPressed: boolean
-): void {
+): boolean {
+  let anyInRange = false;
   for (const cat of cats) {
     const dist = Phaser.Math.Distance.Between(playerX, playerY, cat.sprite.x, cat.sprite.y);
     const inRange = dist < 72;
+    if (inRange) anyInRange = true;
     cat.prompt.setVisible(!dialogueOpen && inRange);
     if (!dialogueOpen && inRange && interactPressed) {
       cat.onInteract();
     }
   }
+  return anyInRange;
 }

@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import { virtualInput } from "../input/VirtualInput";
-import { GAME_EVENTS } from "../state/GameState";
+import { GAME_EVENTS, gameState } from "../state/GameState";
 
 export class TouchControls {
   private scene: Phaser.Scene;
@@ -8,7 +8,10 @@ export class TouchControls {
   private baseCircle: Phaser.GameObjects.Arc;
   private thumbCircle: Phaser.GameObjects.Arc;
   private dashBg: Phaser.GameObjects.Arc;
-  private interactBg: Phaser.GameObjects.Arc;
+  private attackBg: Phaser.GameObjects.Arc;
+  private skillBg: Phaser.GameObjects.Arc;
+  private skillLabel: Phaser.GameObjects.Text;
+  private interactGroup: Phaser.GameObjects.Container;
 
   private readonly baseX = 86;
   private readonly baseY: number;
@@ -35,47 +38,75 @@ export class TouchControls {
       .circle(this.baseX, this.baseY, 19, 0xf5c542, 0.78)
       .setStrokeStyle(2, 0xffffff, 0.5);
 
-    // Dash button (bottom-right)
-    const dashX = w - 66;
-    const dashY = h - 68;
+    // Attack button (bottom-right primary)
+    const atkX = w - 58;
+    const atkY = h - 62;
+    this.attackBg = scene.add
+      .circle(atkX, atkY, 27, 0x1e253d, 0.76)
+      .setStrokeStyle(2, 0xff7b7b, 0.9)
+      .setInteractive();
+    const atkLabel = scene.add
+      .text(atkX, atkY, "⚔", { fontSize: "18px", color: "#ff9e9e" })
+      .setOrigin(0.5);
+
+    // Dash button (above-left of attack)
+    const dashX = w - 122;
+    const dashY = h - 50;
     this.dashBg = scene.add
-      .circle(dashX, dashY, 28, 0x1e253d, 0.72)
+      .circle(dashX, dashY, 24, 0x1e253d, 0.76)
       .setStrokeStyle(2, 0x4de3c8, 0.9)
       .setInteractive();
-
     const dashLabel = scene.add
       .text(dashX, dashY, "DASH", {
         fontFamily: "Trebuchet MS, sans-serif",
-        fontSize: "11px",
+        fontSize: "10px",
         fontStyle: "bold",
         color: "#4de3c8",
       })
       .setOrigin(0.5);
 
-    // Interact button (next to Dash)
-    const talkX = w - 134;
-    const talkY = h - 52;
-    this.interactBg = scene.add
-      .circle(talkX, talkY, 24, 0x1e253d, 0.72)
+    // Companion Skill button (above attack)
+    const skillX = w - 58;
+    const skillY = h - 126;
+    this.skillBg = scene.add
+      .circle(skillX, skillY, 22, 0x1e253d, 0.76)
       .setStrokeStyle(2, 0xf5c542, 0.9)
       .setInteractive();
-
-    const talkLabel = scene.add
-      .text(talkX, talkY, "E / 💬", {
+    this.skillLabel = scene.add
+      .text(skillX, skillY, "🐾", {
         fontFamily: "Trebuchet MS, sans-serif",
-        fontSize: "11px",
+        fontSize: "13px",
         fontStyle: "bold",
         color: "#f5c542",
       })
       .setOrigin(0.5);
 
+    // Contextual Interact button (only visible when near NPC/note!)
+    const talkX = w - 122;
+    const talkY = h - 110;
+    const talkBg = scene.add
+      .circle(talkX, talkY, 22, 0x263252, 0.88)
+      .setStrokeStyle(2, 0xf5c542, 1)
+      .setInteractive();
+    const talkLabel = scene.add
+      .text(talkX, talkY, "💬", { fontSize: "14px" })
+      .setOrigin(0.5);
+    talkBg.on("pointerdown", () => {
+      if (!this.container.visible || !this.interactGroup.visible) return;
+      virtualInput.queueInteract();
+    });
+    this.interactGroup = scene.add.container(0, 0, [talkBg, talkLabel]).setVisible(false);
+
     this.container.add([
       this.baseCircle,
       this.thumbCircle,
+      this.attackBg,
+      atkLabel,
       this.dashBg,
       dashLabel,
-      this.interactBg,
-      talkLabel,
+      this.skillBg,
+      this.skillLabel,
+      this.interactGroup,
     ]);
 
     const hasTouch =
@@ -99,24 +130,35 @@ export class TouchControls {
 
   private refreshVisibility(): void {
     this.container.setVisible(this.enabled && !this.hiddenByOverlay);
+    const hasComp = Boolean(gameState.snapshot.activeCompanion);
+    this.skillBg.setVisible(hasComp);
+    this.skillLabel.setVisible(hasComp);
   }
 
   private bindInputEvents(): void {
+    this.attackBg.on("pointerdown", () => {
+      if (!this.container.visible) return;
+      this.attackBg.setFillStyle(0xff7b7b, 0.45);
+      virtualInput.queueAttack();
+    });
+    this.attackBg.on("pointerup", () => this.attackBg.setFillStyle(0x1e253d, 0.76));
+    this.attackBg.on("pointerout", () => this.attackBg.setFillStyle(0x1e253d, 0.76));
+
     this.dashBg.on("pointerdown", () => {
       if (!this.container.visible) return;
       this.dashBg.setFillStyle(0x4de3c8, 0.45);
       virtualInput.queueDash();
     });
-    this.dashBg.on("pointerup", () => this.dashBg.setFillStyle(0x1e253d, 0.72));
-    this.dashBg.on("pointerout", () => this.dashBg.setFillStyle(0x1e253d, 0.72));
+    this.dashBg.on("pointerup", () => this.dashBg.setFillStyle(0x1e253d, 0.76));
+    this.dashBg.on("pointerout", () => this.dashBg.setFillStyle(0x1e253d, 0.76));
 
-    this.interactBg.on("pointerdown", () => {
-      if (!this.container.visible) return;
-      this.interactBg.setFillStyle(0xf5c542, 0.45);
-      virtualInput.queueInteract();
+    this.skillBg.on("pointerdown", () => {
+      if (!this.container.visible || !this.skillBg.visible) return;
+      this.skillBg.setFillStyle(0xf5c542, 0.45);
+      virtualInput.queueSkill();
     });
-    this.interactBg.on("pointerup", () => this.interactBg.setFillStyle(0x1e253d, 0.72));
-    this.interactBg.on("pointerout", () => this.interactBg.setFillStyle(0x1e253d, 0.72));
+    this.skillBg.on("pointerup", () => this.skillBg.setFillStyle(0x1e253d, 0.76));
+    this.skillBg.on("pointerout", () => this.skillBg.setFillStyle(0x1e253d, 0.76));
 
     const onPointerDown = (pointer: Phaser.Input.Pointer): void => {
       if (pointer.wasTouch && !this.enabled) {
@@ -125,7 +167,6 @@ export class TouchControls {
       }
       if (!this.container.visible) return;
 
-      // Left movement zone below top HUD bar
       if (
         this.joystickPointerId === null &&
         pointer.x < this.scene.scale.width * 0.52 &&
@@ -149,18 +190,35 @@ export class TouchControls {
       }
     };
 
+    const onDialogue = (open: boolean): void => this.setOverlayHidden(open);
+    const onInteractHint = (inRange: boolean): void => {
+      this.interactGroup.setVisible(inRange);
+    };
+    const onSkillCooldown = (info: { remainingMs: number }): void => {
+      if (info.remainingMs > 0) {
+        this.skillBg.setAlpha(0.45);
+        this.skillLabel.setText(`${Math.ceil(info.remainingMs / 1000)}s`);
+      } else {
+        this.skillBg.setAlpha(1);
+        this.skillLabel.setText("🐾");
+      }
+    };
+    const onStateChanged = (): void => this.refreshVisibility();
+
     this.scene.input.on("pointerdown", onPointerDown);
     this.scene.input.on("pointermove", onPointerMove);
     this.scene.input.on("pointerup", onPointerUp);
     this.scene.input.on("pointercancel", onPointerUp);
-
-    const onDialogue = (open: boolean): void => {
-      this.setOverlayHidden(open);
-    };
     GAME_EVENTS.on("dialogueState", onDialogue);
+    GAME_EVENTS.on("interactHint", onInteractHint);
+    GAME_EVENTS.on("companionCooldown", onSkillCooldown);
+    GAME_EVENTS.on("stateChanged", onStateChanged);
 
     this.scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       GAME_EVENTS.off("dialogueState", onDialogue);
+      GAME_EVENTS.off("interactHint", onInteractHint);
+      GAME_EVENTS.off("companionCooldown", onSkillCooldown);
+      GAME_EVENTS.off("stateChanged", onStateChanged);
       this.scene.input.off("pointerdown", onPointerDown);
       this.scene.input.off("pointermove", onPointerMove);
       this.scene.input.off("pointerup", onPointerUp);

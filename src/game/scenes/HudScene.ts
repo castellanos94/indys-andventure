@@ -5,10 +5,18 @@ import {
   gameState,
   HEART_UNITS,
   MAX_HEARTS,
+  type CatId,
   type GameProgress,
 } from "../state/GameState";
 import { sfx } from "../audio/RetroSfx";
 import { TouchControls } from "../ui/TouchControls";
+
+interface CooldownInfo {
+  id: CatId;
+  remainingMs: number;
+  totalMs: number;
+  usesLeft: number | null;
+}
 
 export class HudScene extends Phaser.Scene {
   private hearts: Phaser.GameObjects.Sprite[] = [];
@@ -22,6 +30,7 @@ export class HudScene extends Phaser.Scene {
   private pauseOverlay!: Phaser.GameObjects.Container;
   private touchControls!: TouchControls;
   private isPaused = false;
+  private lastCooldown: CooldownInfo | null = null;
 
   constructor() {
     super("HudScene");
@@ -29,6 +38,7 @@ export class HudScene extends Phaser.Scene {
 
   create(): void {
     const w = this.scale.width;
+    this.lastCooldown = null;
 
     // Top persistent HUD bar
     const bar = this.add.graphics().setDepth(100);
@@ -37,15 +47,18 @@ export class HudScene extends Phaser.Scene {
     bar.lineStyle(1, 0x2e344f, 1);
     bar.lineBetween(0, 42, w, 42);
 
-    // 4 fractional Zelda hearts (each = 6 units)
+    // 4+ fractional Zelda hearts (supports +1 max heart from treats!)
     this.hearts = [];
-    for (let i = 0; i < MAX_HEARTS; i++) {
-      const heart = this.add.sprite(18 + i * 23, 21, "hearts", HEART_UNITS).setDepth(101);
+    for (let i = 0; i < MAX_HEARTS + 2; i++) {
+      const heart = this.add
+        .sprite(16 + i * 21, 21, "hearts", HEART_UNITS)
+        .setScale(0.9)
+        .setDepth(101);
       this.hearts.push(heart);
     }
 
     this.levelText = this.add
-      .text(112, 6, "", {
+      .text(114, 6, "", {
         fontFamily: "Trebuchet MS, sans-serif",
         fontSize: "12px",
         fontStyle: "bold",
@@ -54,19 +67,19 @@ export class HudScene extends Phaser.Scene {
       .setDepth(101);
 
     this.objectiveText = this.add
-      .text(112, 22, "", {
+      .text(114, 22, "", {
         fontFamily: "Trebuchet MS, sans-serif",
         fontSize: "11px",
         color: "#dfe4f2",
       })
       .setDepth(101);
 
-    // Right side status: Key + Pieces (0/3) + Coins + Companion + Pause + Mute
-    this.keyIcon = this.add.image(w - 172, 21, "item_key").setScale(0.75).setDepth(101);
+    // Right side status: Key + Pieces (0/3) + Coins + Companion [Q] + Pause + Mute
+    this.keyIcon = this.add.image(w - 196, 21, "item_key").setScale(0.75).setDepth(101);
 
-    this.add.image(w - 144, 14, "piece_root").setScale(0.55).setDepth(101);
+    this.add.image(w - 172, 13, "piece_root").setScale(0.5).setDepth(101);
     this.pieceText = this.add
-      .text(w - 132, 8, "0/3", {
+      .text(w - 160, 7, "0/3", {
         fontFamily: "Trebuchet MS, sans-serif",
         fontSize: "11px",
         fontStyle: "bold",
@@ -74,9 +87,9 @@ export class HudScene extends Phaser.Scene {
       })
       .setDepth(101);
 
-    this.add.image(w - 144, 30, "coin").setScale(0.7).setDepth(101);
+    this.add.image(w - 172, 30, "coin").setScale(0.65).setDepth(101);
     this.coinText = this.add
-      .text(w - 132, 24, "0", {
+      .text(w - 160, 24, "0", {
         fontFamily: "Trebuchet MS, sans-serif",
         fontSize: "11px",
         color: "#ffd866",
@@ -84,7 +97,7 @@ export class HudScene extends Phaser.Scene {
       .setDepth(101);
 
     this.companionText = this.add
-      .text(w - 72, 21, "", {
+      .text(w - 64, 21, "", {
         fontFamily: "Trebuchet MS, sans-serif",
         fontSize: "10px",
         fontStyle: "bold",
@@ -94,7 +107,7 @@ export class HudScene extends Phaser.Scene {
       .setDepth(101);
 
     const pauseBtn = this.add
-      .text(w - 42, 21, "⏸", { fontSize: "14px" })
+      .text(w - 40, 21, "⏸", { fontSize: "14px" })
       .setOrigin(1, 0.5)
       .setDepth(101)
       .setInteractive({ useHandCursor: true });
@@ -119,7 +132,6 @@ export class HudScene extends Phaser.Scene {
     this.input.keyboard?.on("keydown-M", () => {
       gameState.toggleMute();
     });
-
     this.input.keyboard?.on("keydown-ESC", () => {
       this.togglePause();
     });
@@ -128,35 +140,58 @@ export class HudScene extends Phaser.Scene {
     });
 
     const onUpdate = (state: GameProgress): void => this.renderState(state);
+    const onCooldown = (info: CooldownInfo): void => {
+      this.lastCooldown = info;
+      this.renderCompanionStatus(gameState.snapshot);
+    };
+
     GAME_EVENTS.on("stateChanged", onUpdate);
+    GAME_EVENTS.on("companionCooldown", onCooldown);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       GAME_EVENTS.off("stateChanged", onUpdate);
+      GAME_EVENTS.off("companionCooldown", onCooldown);
     });
 
     this.renderState(gameState.snapshot);
   }
 
   private renderState(state: GameProgress): void {
+    const activeHearts = Math.ceil(state.maxHp / HEART_UNITS);
     this.hearts.forEach((heart, idx) => {
+      heart.setVisible(idx < activeHearts);
       const fillUnits = Phaser.Math.Clamp(state.hp - idx * HEART_UNITS, 0, HEART_UNITS);
       heart.setFrame(fillUnits);
     });
 
-    this.levelText.setText(state.levelTitle);
-    this.objectiveText.setText(state.objective);
+    // Shift level text if max hearts grew beyond 4
+    const textX = 114 + Math.max(0, activeHearts - 4) * 21;
+    this.levelText.setX(textX).setText(state.levelTitle);
+    this.objectiveText.setX(textX).setText(state.objective);
 
     this.keyIcon.setAlpha(state.hasKey ? 1 : 0.22);
     this.pieceText.setText(state.assembledOffering ? "Ofrenda" : `${state.offeringPieces}/3`);
     this.coinText.setText(`${state.coins}`);
-
-    if (state.activeCompanion) {
-      const meta = COMPANION_CATALOG[state.activeCompanion];
-      this.companionText.setText(`🐾 ${meta.name}`);
-    } else {
-      this.companionText.setText("");
-    }
+    this.renderCompanionStatus(state);
 
     this.muteText.setText(state.muted ? "🔇" : "🔊");
+  }
+
+  private renderCompanionStatus(state: GameProgress): void {
+    if (!state.activeCompanion) {
+      this.companionText.setText("");
+      return;
+    }
+    const meta = COMPANION_CATALOG[state.activeCompanion];
+    const cd = this.lastCooldown;
+    if (cd && cd.id === state.activeCompanion && cd.remainingMs > 0) {
+      this.companionText
+        .setColor("#8b94ad")
+        .setText(`🐾 ${meta.name} (${Math.ceil(cd.remainingMs / 1000)}s)`);
+    } else {
+      const charges =
+        cd && cd.id === state.activeCompanion && cd.usesLeft !== null ? ` ×${cd.usesLeft}` : "";
+      this.companionText.setColor("#4de3c8").setText(`🐾 ${meta.name} [Q]${charges}`);
+    }
   }
 
   private createPauseOverlay(): void {

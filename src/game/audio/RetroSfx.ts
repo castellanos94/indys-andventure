@@ -68,6 +68,20 @@ class RetroSfxManager {
     this.tone(360, 0.09, "triangle", 0.07, 0, 140);
   }
 
+  slash(): void {
+    this.tone(520, 0.07, "sawtooth", 0.06, 0, 180);
+  }
+
+  skill(): void {
+    this.tone(523.25, 0.08, "sine", 0.08, 0, 784);
+    this.tone(784, 0.12, "triangle", 0.08, 0.06, 1046.5);
+  }
+
+  bossSplit(): void {
+    this.tone(240, 0.14, "sawtooth", 0.1, 0, 90);
+    this.tone(420, 0.1, "square", 0.07, 0.08, 220);
+  }
+
   meow(): void {
     this.tone(680, 0.1, "sine", 0.09, 0, 920);
     this.tone(860, 0.14, "sine", 0.08, 0.09, 580);

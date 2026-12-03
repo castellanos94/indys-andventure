@@ -1,7 +1,7 @@
 import type { CatId } from "../state/GameState";
 import type { DialogueLine } from "../ui/DialogueBox";
 
-export type EnemyKind = "slime" | "bat" | "troll";
+export type EnemyKind = "slime" | "giant_slime" | "bat" | "troll";
 
 export interface CatSpawnDef {
   id: CatId;
@@ -58,6 +58,7 @@ export interface LevelDefinition {
   signs?: SignSpawnDef[];
   enemies: EnemySpawnDef[];
   jars?: JarSpawnDef[];
+  treats?: Array<{ tx: number; ty: number }>;
   plates?: Array<{ tx: number; ty: number }>;
   torches?: Array<{ tx: number; ty: number }>;
   keyPos?: { tx: number; ty: number };
