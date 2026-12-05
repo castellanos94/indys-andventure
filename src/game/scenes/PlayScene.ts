@@ -24,6 +24,7 @@ import {
 import { sfx } from "../audio/RetroSfx";
 import { DialogueBox } from "../ui/DialogueBox";
 import { virtualInput } from "../input/VirtualInput";
+import { getHudHeight } from "../ui/ResponsiveLayout";
 import type { LevelDefinition } from "../types/level";
 
 interface PlaySceneData {
@@ -434,20 +435,21 @@ export class PlayScene extends Phaser.Scene {
 
     if (bossDef) {
       const bw = 220;
+      const barY = getHudHeight(this.scale.width) + 16;
       this.bossBarBg = this.add
-        .rectangle(this.scale.width / 2, 58, bw, 10, 0x0c0e1a, 0.85)
+        .rectangle(this.scale.width / 2, barY, bw, 10, 0x0c0e1a, 0.85)
         .setStrokeStyle(1, 0xf5c542, 0.9)
         .setScrollFactor(0)
         .setDepth(90);
       this.bossBarFill = this.add
-        .rectangle(this.scale.width / 2 - bw / 2 + 1, 58, bw - 2, 8, 0xe84855, 1)
+        .rectangle(this.scale.width / 2 - bw / 2 + 1, barY, bw - 2, 8, 0xe84855, 1)
         .setOrigin(0, 0.5)
         .setScrollFactor(0)
         .setDepth(91);
       this.bossLabel = this.add
         .text(
           this.scale.width / 2,
-          70,
+          barY + 12,
           bossDef.kind === "ancient_golem" ? "Gólem Ancestral" : "Slime Gigante",
           {
             fontFamily: "Trebuchet MS, sans-serif",
@@ -562,7 +564,30 @@ export class PlayScene extends Phaser.Scene {
       .setVisible(false);
 
     // Camera follow
-    this.cameras.main.setBounds(0, 0, mapResult.worldWidth, mapResult.worldHeight);
+    const updateCameraAndHudLayout = (viewW: number, viewH: number): void => {
+      const boundsX = mapResult.worldWidth < viewW ? -(viewW - mapResult.worldWidth) / 2 : 0;
+      const boundsY = mapResult.worldHeight < viewH ? -(viewH - mapResult.worldHeight) / 2 : 0;
+      const boundsW = Math.max(mapResult.worldWidth, viewW);
+      const boundsH = Math.max(mapResult.worldHeight, viewH);
+      this.cameras.main.setBounds(boundsX, boundsY, boundsW, boundsH);
+
+      if (this.bossBarBg && this.bossBarFill && this.bossLabel) {
+        const bw = 220;
+        const barY = getHudHeight(viewW) + 16;
+        this.bossBarBg.setPosition(viewW / 2, barY);
+        this.bossBarFill.setPosition(viewW / 2 - bw / 2 + 1, barY);
+        this.bossLabel.setPosition(viewW / 2, barY + 12);
+      }
+    };
+    updateCameraAndHudLayout(this.scale.width, this.scale.height);
+    const onResize = (gameSize: Phaser.Structs.Size): void => {
+      updateCameraAndHudLayout(gameSize.width, gameSize.height);
+    };
+    this.scale.on("resize", onResize);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.scale.off("resize", onResize);
+    });
+
     this.cameras.main.startFollow(this.player.sprite, true, 0.14, 0.14);
     this.cameras.main.fadeIn(350, 10, 12, 22);
 
@@ -574,7 +599,7 @@ export class PlayScene extends Phaser.Scene {
 
     // Desktop mouse left-click attack (outside UI/dialogue)
     this.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
-      if (pointer.wasTouch || pointer.y < 46) return;
+      if (pointer.wasTouch || pointer.y < getHudHeight(this.scale.width) + 4) return;
       if (!this.dialogue.isOpen && !this.transitioning) {
         virtualInput.queueAttack();
       }

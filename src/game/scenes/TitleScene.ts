@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { formatDuration, gameState } from "../state/GameState";
 import { sfx } from "../audio/RetroSfx";
+import { isCompactWidth } from "../ui/ResponsiveLayout";
 
 export class TitleScene extends Phaser.Scene {
   private selectedLevel = 1;
@@ -10,8 +11,10 @@ export class TitleScene extends Phaser.Scene {
   }
 
   create(): void {
-    const cx = this.scale.width / 2;
+    const w = this.scale.width;
+    const cx = w / 2;
     const cy = this.scale.height / 2;
+    const compact = isCompactWidth(w);
 
     sfx.setBiomeMusic(null);
     this.cameras.main.setBackgroundColor("#101322");
@@ -35,7 +38,7 @@ export class TitleScene extends Phaser.Scene {
     this.add
       .text(cx, cy - 34, "CHEI'S ADVENTURE", {
         fontFamily: "Trebuchet MS, sans-serif",
-        fontSize: "34px",
+        fontSize: compact ? "26px" : "34px",
         fontStyle: "bold",
         color: "#f5c542",
       })
@@ -44,7 +47,7 @@ export class TitleScene extends Phaser.Scene {
     this.add
       .text(cx, cy, "El Corazón del Valle", {
         fontFamily: "Trebuchet MS, sans-serif",
-        fontSize: "18px",
+        fontSize: compact ? "16px" : "18px",
         color: "#4de3c8",
       })
       .setOrigin(0.5);
@@ -53,12 +56,13 @@ export class TitleScene extends Phaser.Scene {
       .text(
         cx,
         cy + 46,
-        "Recupera los tres fragmentos de la ofrenda junto a Ikki,\nJinora, Meelo y Pantalones para restaurar el valle.",
+        "Recupera los tres fragmentos de la ofrenda junto a Ikki, Jinora, Meelo y Pantalones para restaurar el valle.",
         {
           fontFamily: "Trebuchet MS, sans-serif",
-          fontSize: "14px",
+          fontSize: compact ? "13px" : "14px",
           color: "#cfd5e6",
           align: "center",
+          wordWrap: { width: Math.min(460, w - 32) },
           lineSpacing: 5,
         }
       )
@@ -154,12 +158,14 @@ export class TitleScene extends Phaser.Scene {
       this.add
         .text(
           cx,
-          cy + 174,
+          cy + 178,
           `Récords: ${save.bestCoins} monedas · ${save.bestTreats} cascabeles${bestTimeStr}`,
           {
             fontFamily: "Trebuchet MS, sans-serif",
             fontSize: "11px",
             color: "#59e385",
+            align: "center",
+            wordWrap: { width: w - 28 },
           }
         )
         .setOrigin(0.5);
@@ -168,17 +174,32 @@ export class TitleScene extends Phaser.Scene {
       this.input.keyboard?.once("keydown-SPACE", launchNewGame);
     }
 
+    const hasTouch =
+      this.sys.game.device.input.touch ||
+      (typeof window !== "undefined" &&
+        ("ontouchstart" in window || navigator.maxTouchPoints > 0));
+    const controlsText = hasTouch
+      ? "Joystick táctil izquierdo · Botones derechos: Atacar, Dash y Compañero"
+      : "Mover: WASD/Flechas · Atacar: J / Espacio / Clic · Dash: Shift · Compañero: Q · Hablar: E";
+
     this.add
-      .text(
-        cx,
-        cy + 202,
-        "Mover: WASD/Flechas · Atacar: J / Espacio / Clic · Dash: Shift · Compañero: Q · Hablar: E",
-        {
-          fontFamily: "Trebuchet MS, sans-serif",
-          fontSize: "11px",
-          color: "#8b94ad",
-        }
-      )
+      .text(cx, cy + (compact ? 210 : 202), controlsText, {
+        fontFamily: "Trebuchet MS, sans-serif",
+        fontSize: "11px",
+        color: "#8b94ad",
+        align: "center",
+        wordWrap: { width: w - 28 },
+      })
       .setOrigin(0.5);
+
+    const onResize = (): void => {
+      if (this.scene.isActive()) {
+        this.scene.restart();
+      }
+    };
+    this.scale.on("resize", onResize);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.scale.off("resize", onResize);
+    });
   }
 }

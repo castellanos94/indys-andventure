@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { formatDuration, formatHearts, gameState, HEART_UNITS } from "../state/GameState";
 import { sfx } from "../audio/RetroSfx";
+import { isCompactWidth } from "../ui/ResponsiveLayout";
 
 interface EndSceneData {
   won: boolean;
@@ -15,8 +16,10 @@ export class EndScene extends Phaser.Scene {
   create(data: EndSceneData): void {
     const won = data?.won ?? false;
     const campaignComplete = data?.campaignComplete ?? false;
-    const cx = this.scale.width / 2;
+    const w = this.scale.width;
+    const cx = w / 2;
     const cy = this.scale.height / 2;
+    const compact = isCompactWidth(w);
 
     sfx.setBiomeMusic(null);
     this.cameras.main.setBackgroundColor("#101322");
@@ -37,9 +40,11 @@ export class EndScene extends Phaser.Scene {
             : "FIN DE LA EXPEDICIÓN",
         {
           fontFamily: "Trebuchet MS, sans-serif",
-          fontSize: "27px",
+          fontSize: compact ? "21px" : "27px",
           fontStyle: "bold",
           color: won ? "#4de3c8" : "#ff6b6b",
+          align: "center",
+          wordWrap: { width: w - 28 },
         }
       )
       .setOrigin(0.5);
@@ -52,9 +57,12 @@ export class EndScene extends Phaser.Scene {
         "portrait_meelo",
         "portrait_pantalones",
       ];
+      const step = compact ? 58 : 68;
+      const size = compact ? 48 : 58;
+      const startX = cx - ((portraits.length - 1) * step) / 2;
       portraits.forEach((key, idx) => {
-        const px = cx - 136 + idx * 68;
-        this.add.image(px, cy - 82, key).setDisplaySize(58, 58);
+        const px = startX + idx * step;
+        this.add.image(px, cy - 82, key).setDisplaySize(size, size);
       });
     }
 
@@ -67,19 +75,26 @@ export class EndScene extends Phaser.Scene {
     this.add
       .text(cx, won ? cy + 8 : cy - 18, summary, {
         fontFamily: "Trebuchet MS, sans-serif",
-        fontSize: "14px",
+        fontSize: compact ? "13px" : "14px",
         color: "#dfe4f2",
         align: "center",
+        wordWrap: { width: w - 32 },
         lineSpacing: 6,
       })
       .setOrigin(0.5);
 
+    const retryX = compact ? cx : cx - 108;
+    const retryY = compact ? cy + 94 : cy + 115;
+    const menuX = compact ? cx : cx + 108;
+    const menuY = compact ? cy + 148 : cy + 115;
+    const btnW = compact ? 216 : 196;
+
     const retryBtn = this.add
-      .rectangle(cx - 108, cy + 115, 196, 42, 0xf5c542)
+      .rectangle(retryX, retryY, btnW, 42, 0xf5c542)
       .setInteractive({ useHandCursor: true });
 
     this.add
-      .text(cx - 108, cy + 115, "JUGAR DE NUEVO", {
+      .text(retryX, retryY, "JUGAR DE NUEVO", {
         fontFamily: "Trebuchet MS, sans-serif",
         fontSize: "14px",
         fontStyle: "bold",
@@ -88,12 +103,12 @@ export class EndScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     const menuBtn = this.add
-      .rectangle(cx + 108, cy + 115, 196, 42, 0x1e253d)
+      .rectangle(menuX, menuY, btnW, 42, 0x1e253d)
       .setStrokeStyle(2, 0x4de3c8)
       .setInteractive({ useHandCursor: true });
 
     this.add
-      .text(cx + 108, cy + 115, "MENÚ PRINCIPAL", {
+      .text(menuX, menuY, "MENÚ PRINCIPAL", {
         fontFamily: "Trebuchet MS, sans-serif",
         fontSize: "14px",
         fontStyle: "bold",
@@ -119,5 +134,15 @@ export class EndScene extends Phaser.Scene {
     this.input.keyboard?.once("keydown-ENTER", restart);
     this.input.keyboard?.once("keydown-SPACE", restart);
     this.input.keyboard?.once("keydown-R", restart);
+
+    const onResize = (): void => {
+      if (this.scene.isActive()) {
+        this.scene.restart(data);
+      }
+    };
+    this.scale.on("resize", onResize);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.scale.off("resize", onResize);
+    });
   }
 }

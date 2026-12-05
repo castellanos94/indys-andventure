@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { LEVEL_DEFINITIONS } from "../levels/levelDefinitions";
 import { COMPANION_CATALOG, gameState, type CatId } from "../state/GameState";
 import { sfx } from "../audio/RetroSfx";
+import { isCompactWidth } from "../ui/ResponsiveLayout";
 
 interface TransitionSceneData {
   completedLevelId: number;
@@ -20,12 +21,15 @@ export class TransitionScene extends Phaser.Scene {
     const levelDef = LEVEL_DEFINITIONS[data?.completedLevelId ?? 1] ?? LEVEL_DEFINITIONS[1];
     const snap = gameState.snapshot;
 
-    const cx = this.scale.width / 2;
+    const w = this.scale.width;
+    const h = this.scale.height;
+    const cx = w / 2;
+    const compact = isCompactWidth(w);
     this.cameras.main.setBackgroundColor("#101322");
     this.cameras.main.fadeIn(320, 10, 12, 22);
 
     this.add
-      .text(cx, 32, levelDef.chapterLabel.toUpperCase(), {
+      .text(cx, 30, levelDef.chapterLabel.toUpperCase(), {
         fontFamily: "Trebuchet MS, sans-serif",
         fontSize: "12px",
         fontStyle: "bold",
@@ -34,42 +38,51 @@ export class TransitionScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.add
-      .text(cx, 56, levelDef.transitionNote.heading, {
+      .text(cx, 54, levelDef.transitionNote.heading, {
         fontFamily: "Trebuchet MS, sans-serif",
-        fontSize: "22px",
+        fontSize: compact ? "18px" : "22px",
         fontStyle: "bold",
         color: "#f5c542",
+        align: "center",
+        wordWrap: { width: w - 24 },
       })
       .setOrigin(0.5);
 
     // Explorer logbook card
+    const boxW = compact ? w - 24 : Math.min(576, w - 64);
+    const boxH = compact ? 134 : 118;
+    const boxX = cx - boxW / 2;
+    const boxY = 80;
     const noteBox = this.add.graphics();
     noteBox.fillStyle(0x181d33, 0.95);
     noteBox.lineStyle(2, 0x4de3c8, 0.9);
-    noteBox.fillRoundedRect(32, 82, 576, 118, 10);
-    noteBox.strokeRoundedRect(32, 82, 576, 118, 10);
+    noteBox.fillRoundedRect(boxX, boxY, boxW, boxH, 10);
+    noteBox.strokeRoundedRect(boxX, boxY, boxW, boxH, 10);
 
+    const imgSize = compact ? 58 : 84;
     this.add
-      .image(88, 141, levelDef.transitionNote.portraitKey)
-      .setDisplaySize(84, 84);
+      .image(boxX + (compact ? 42 : 56), boxY + boxH / 2, levelDef.transitionNote.portraitKey)
+      .setDisplaySize(imgSize, imgSize);
 
-    this.add.text(146, 94, levelDef.transitionNote.speaker, {
+    const textX = boxX + (compact ? 82 : 114);
+    this.add.text(textX, boxY + 12, levelDef.transitionNote.speaker, {
       fontFamily: "Trebuchet MS, sans-serif",
       fontSize: "13px",
       fontStyle: "bold",
       color: "#f5c542",
     });
 
-    this.add.text(146, 116, levelDef.transitionNote.text, {
+    this.add.text(textX, boxY + 34, levelDef.transitionNote.text, {
       fontFamily: "Trebuchet MS, sans-serif",
-      fontSize: "13px",
+      fontSize: compact ? "12px" : "13px",
       color: "#eaeaf2",
-      wordWrap: { width: 444 },
+      wordWrap: { width: boxW - (textX - boxX) - 14 },
       lineSpacing: 4,
     });
 
+    const statsY = boxY + boxH + 14;
     this.add
-      .text(cx, 214, `Piezas de la ofrenda: ${snap.offeringPieces}/3  ·  Monedas: ${snap.coins}`, {
+      .text(cx, statsY, `Piezas de la ofrenda: ${snap.offeringPieces}/3  ·  Monedas: ${snap.coins}`, {
         fontFamily: "Trebuchet MS, sans-serif",
         fontSize: "12px",
         fontStyle: "bold",
@@ -78,12 +91,15 @@ export class TransitionScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     // Companion selector
+    const promptY = statsY + 26;
     this.add
-      .text(cx, 242, "Elige quién te acompañará en la siguiente zona:", {
+      .text(cx, promptY, "Elige quién te acompañará en la siguiente zona:", {
         fontFamily: "Trebuchet MS, sans-serif",
-        fontSize: "13px",
+        fontSize: compact ? "12px" : "13px",
         fontStyle: "bold",
         color: "#dfe4f2",
+        align: "center",
+        wordWrap: { width: w - 24 },
       })
       .setOrigin(0.5);
 
@@ -91,58 +107,109 @@ export class TransitionScene extends Phaser.Scene {
     if (!snap.activeCompanion && unlocked.length > 0) {
       gameState.setActiveCompanion(unlocked[0]);
     }
-    const cardW = 128;
-    const gap = 14;
-    const totalW = unlocked.length * cardW + Math.max(0, unlocked.length - 1) * gap;
-    const startX = cx - totalW / 2 + cardW / 2;
 
-    unlocked.forEach((catId, idx) => {
-      const meta = COMPANION_CATALOG[catId];
-      const cardX = startX + idx * (cardW + gap);
-      const cardY = 308;
+    const useGrid = compact && unlocked.length > 2;
+    let cardsBottomY = promptY + 40;
 
-      const bg = this.add
-        .rectangle(cardX, cardY, cardW, 92, 0x1b2036)
-        .setStrokeStyle(2, 0x3b4366)
-        .setInteractive({ useHandCursor: true });
+    if (useGrid) {
+      const gap = 12;
+      const cardW = Math.min(168, Math.floor((w - 36 - gap) / 2));
+      const cardH = 74;
+      const rowStartX = cx - (cardW + gap) / 2;
+      const topRowY = promptY + 52;
 
-      this.add.image(cardX, cardY - 12, meta.portraitKey).setDisplaySize(52, 52);
-      this.add
-        .text(cardX, cardY + 26, meta.name, {
-          fontFamily: "Trebuchet MS, sans-serif",
-          fontSize: "13px",
-          fontStyle: "bold",
-          color: "#eaeaf2",
-        })
-        .setOrigin(0.5);
+      unlocked.forEach((catId, idx) => {
+        const meta = COMPANION_CATALOG[catId];
+        const col = idx % 2;
+        const row = Math.floor(idx / 2);
+        const cardX = rowStartX + col * (cardW + gap);
+        const cardY = topRowY + row * (cardH + gap);
 
-      bg.on("pointerdown", () => {
-        sfx.meow();
-        gameState.setActiveCompanion(catId);
-        this.refreshSelection();
+        const bg = this.add
+          .rectangle(cardX, cardY, cardW, cardH, 0x1b2036)
+          .setStrokeStyle(2, 0x3b4366)
+          .setInteractive({ useHandCursor: true });
+
+        this.add.image(cardX, cardY - 10, meta.portraitKey).setDisplaySize(44, 44);
+        this.add
+          .text(cardX, cardY + 22, meta.name, {
+            fontFamily: "Trebuchet MS, sans-serif",
+            fontSize: "12px",
+            fontStyle: "bold",
+            color: "#eaeaf2",
+          })
+          .setOrigin(0.5);
+
+        bg.on("pointerdown", () => {
+          sfx.meow();
+          gameState.setActiveCompanion(catId);
+          this.refreshSelection();
+        });
+
+        this.cards.set(catId, bg);
       });
 
-      this.cards.set(catId, bg);
-    });
+      const rows = Math.ceil(unlocked.length / 2);
+      cardsBottomY = topRowY + (rows - 1) * (cardH + gap) + cardH / 2;
+    } else {
+      const cardW = 128;
+      const gap = 14;
+      const totalW = unlocked.length * cardW + Math.max(0, unlocked.length - 1) * gap;
+      const startX = cx - totalW / 2 + cardW / 2;
+      const cardY = promptY + 66;
 
+      unlocked.forEach((catId, idx) => {
+        const meta = COMPANION_CATALOG[catId];
+        const cardX = startX + idx * (cardW + gap);
+
+        const bg = this.add
+          .rectangle(cardX, cardY, cardW, 92, 0x1b2036)
+          .setStrokeStyle(2, 0x3b4366)
+          .setInteractive({ useHandCursor: true });
+
+        this.add.image(cardX, cardY - 12, meta.portraitKey).setDisplaySize(52, 52);
+        this.add
+          .text(cardX, cardY + 26, meta.name, {
+            fontFamily: "Trebuchet MS, sans-serif",
+            fontSize: "13px",
+            fontStyle: "bold",
+            color: "#eaeaf2",
+          })
+          .setOrigin(0.5);
+
+        bg.on("pointerdown", () => {
+          sfx.meow();
+          gameState.setActiveCompanion(catId);
+          this.refreshSelection();
+        });
+
+        this.cards.set(catId, bg);
+      });
+
+      cardsBottomY = cardY + 46;
+    }
+
+    const bannerY = cardsBottomY + 22;
     this.skillBanner = this.add
-      .text(cx, 374, "", {
+      .text(cx, bannerY, "", {
         fontFamily: "Trebuchet MS, sans-serif",
         fontSize: "12px",
         color: "#a7b1c2",
         align: "center",
+        wordWrap: { width: w - 28 },
       })
       .setOrigin(0.5);
 
     this.refreshSelection();
 
+    const btnY = Math.min(h - 32, Math.max(428, bannerY + 48));
     const nextLabel = levelDef.nextLevelId ? "CONTINUAR AL NIVEL " + levelDef.nextLevelId : "FINALIZAR DEMO";
     const btn = this.add
-      .rectangle(cx, 428, 250, 42, 0xf5c542)
+      .rectangle(cx, btnY, Math.min(250, w - 40), 42, 0xf5c542)
       .setInteractive({ useHandCursor: true });
 
     this.add
-      .text(cx, 428, nextLabel, {
+      .text(cx, btnY, nextLabel, {
         fontFamily: "Trebuchet MS, sans-serif",
         fontSize: "14px",
         fontStyle: "bold",
@@ -167,6 +234,16 @@ export class TransitionScene extends Phaser.Scene {
 
     this.input.keyboard?.once("keydown-ENTER", proceed);
     this.input.keyboard?.once("keydown-SPACE", proceed);
+
+    const onResize = (): void => {
+      if (this.scene.isActive()) {
+        this.scene.restart(data);
+      }
+    };
+    this.scale.on("resize", onResize);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.scale.off("resize", onResize);
+    });
   }
 
   private refreshSelection(): void {

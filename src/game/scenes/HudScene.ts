@@ -10,6 +10,7 @@ import {
 } from "../state/GameState";
 import { sfx } from "../audio/RetroSfx";
 import { TouchControls } from "../ui/TouchControls";
+import { getHudHeight, isCompactWidth } from "../ui/ResponsiveLayout";
 
 interface CooldownInfo {
   id: CatId;
@@ -19,15 +20,23 @@ interface CooldownInfo {
 }
 
 export class HudScene extends Phaser.Scene {
+  private bar!: Phaser.GameObjects.Graphics;
   private hearts: Phaser.GameObjects.Sprite[] = [];
   private levelText!: Phaser.GameObjects.Text;
   private objectiveText!: Phaser.GameObjects.Text;
   private keyIcon!: Phaser.GameObjects.Image;
+  private pieceIcon!: Phaser.GameObjects.Image;
   private pieceText!: Phaser.GameObjects.Text;
+  private coinIcon!: Phaser.GameObjects.Image;
   private coinText!: Phaser.GameObjects.Text;
   private companionText!: Phaser.GameObjects.Text;
+  private pauseBtn!: Phaser.GameObjects.Text;
   private muteText!: Phaser.GameObjects.Text;
   private pauseOverlay!: Phaser.GameObjects.Container;
+  private pauseDim!: Phaser.GameObjects.Rectangle;
+  private pauseTitle!: Phaser.GameObjects.Text;
+  private pauseResumeBtn!: Phaser.GameObjects.Text;
+  private pauseRestartBtn!: Phaser.GameObjects.Text;
   private touchControls!: TouchControls;
   private isPaused = false;
   private lastCooldown: CooldownInfo | null = null;
@@ -37,28 +46,22 @@ export class HudScene extends Phaser.Scene {
   }
 
   create(): void {
-    const w = this.scale.width;
     this.lastCooldown = null;
 
     // Top persistent HUD bar
-    const bar = this.add.graphics().setDepth(100);
-    bar.fillStyle(0x0c0e1a, 0.88);
-    bar.fillRect(0, 0, w, 42);
-    bar.lineStyle(1, 0x2e344f, 1);
-    bar.lineBetween(0, 42, w, 42);
+    this.bar = this.add.graphics().setDepth(100);
 
     // 4+ fractional Zelda hearts (supports +1 max heart from treats!)
     this.hearts = [];
     for (let i = 0; i < MAX_HEARTS + 2; i++) {
       const heart = this.add
-        .sprite(16 + i * 21, 21, "hearts", HEART_UNITS)
-        .setScale(0.9)
+        .sprite(0, 0, "hearts", HEART_UNITS)
         .setDepth(101);
       this.hearts.push(heart);
     }
 
     this.levelText = this.add
-      .text(114, 6, "", {
+      .text(0, 0, "", {
         fontFamily: "Trebuchet MS, sans-serif",
         fontSize: "12px",
         fontStyle: "bold",
@@ -67,7 +70,7 @@ export class HudScene extends Phaser.Scene {
       .setDepth(101);
 
     this.objectiveText = this.add
-      .text(114, 22, "", {
+      .text(0, 0, "", {
         fontFamily: "Trebuchet MS, sans-serif",
         fontSize: "11px",
         color: "#dfe4f2",
@@ -75,11 +78,11 @@ export class HudScene extends Phaser.Scene {
       .setDepth(101);
 
     // Right side status: Key + Pieces (0/3) + Coins + Companion [Q] + Pause + Mute
-    this.keyIcon = this.add.image(w - 196, 21, "item_key").setScale(0.75).setDepth(101);
+    this.keyIcon = this.add.image(0, 0, "item_key").setDepth(101);
 
-    this.add.image(w - 172, 13, "piece_root").setScale(0.5).setDepth(101);
+    this.pieceIcon = this.add.image(0, 0, "piece_root").setDepth(101);
     this.pieceText = this.add
-      .text(w - 160, 7, "0/3", {
+      .text(0, 0, "0/3", {
         fontFamily: "Trebuchet MS, sans-serif",
         fontSize: "11px",
         fontStyle: "bold",
@@ -87,9 +90,9 @@ export class HudScene extends Phaser.Scene {
       })
       .setDepth(101);
 
-    this.add.image(w - 172, 30, "coin").setScale(0.65).setDepth(101);
+    this.coinIcon = this.add.image(0, 0, "coin").setDepth(101);
     this.coinText = this.add
-      .text(w - 160, 24, "0", {
+      .text(0, 0, "0", {
         fontFamily: "Trebuchet MS, sans-serif",
         fontSize: "11px",
         color: "#ffd866",
@@ -97,7 +100,7 @@ export class HudScene extends Phaser.Scene {
       .setDepth(101);
 
     this.companionText = this.add
-      .text(w - 64, 21, "", {
+      .text(0, 0, "", {
         fontFamily: "Trebuchet MS, sans-serif",
         fontSize: "10px",
         fontStyle: "bold",
@@ -106,18 +109,18 @@ export class HudScene extends Phaser.Scene {
       .setOrigin(1, 0.5)
       .setDepth(101);
 
-    const pauseBtn = this.add
-      .text(w - 40, 21, "⏸", { fontSize: "14px" })
+    this.pauseBtn = this.add
+      .text(0, 0, "⏸", { fontSize: "14px" })
       .setOrigin(1, 0.5)
       .setDepth(101)
       .setInteractive({ useHandCursor: true });
 
-    pauseBtn.on("pointerdown", () => {
+    this.pauseBtn.on("pointerdown", () => {
       this.togglePause();
     });
 
     this.muteText = this.add
-      .text(w - 14, 21, "🔊", { fontSize: "14px" })
+      .text(0, 0, "🔊", { fontSize: "14px" })
       .setOrigin(1, 0.5)
       .setDepth(101)
       .setInteractive({ useHandCursor: true });
@@ -128,6 +131,7 @@ export class HudScene extends Phaser.Scene {
 
     this.touchControls = new TouchControls(this);
     this.createPauseOverlay();
+    this.layout(this.scale.width, this.scale.height);
 
     this.input.keyboard?.on("keydown-M", () => {
       gameState.toggleMute();
@@ -144,18 +148,77 @@ export class HudScene extends Phaser.Scene {
       this.lastCooldown = info;
       this.renderCompanionStatus(gameState.snapshot);
     };
+    const onResize = (gameSize: Phaser.Structs.Size): void => {
+      this.layout(gameSize.width, gameSize.height);
+    };
 
     GAME_EVENTS.on("stateChanged", onUpdate);
     GAME_EVENTS.on("companionCooldown", onCooldown);
+    this.scale.on("resize", onResize);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       GAME_EVENTS.off("stateChanged", onUpdate);
       GAME_EVENTS.off("companionCooldown", onCooldown);
+      this.scale.off("resize", onResize);
     });
 
     this.renderState(gameState.snapshot);
   }
 
+  private layout(w: number, h: number): void {
+    const compact = isCompactWidth(w);
+    const hudH = getHudHeight(w);
+
+    this.bar.clear();
+    this.bar.fillStyle(0x0c0e1a, 0.88);
+    this.bar.fillRect(0, 0, w, hudH);
+    this.bar.lineStyle(1, 0x2e344f, 1);
+    this.bar.lineBetween(0, hudH, w, hudH);
+
+    if (compact) {
+      this.hearts.forEach((heart, idx) => {
+        heart.setPosition(14 + idx * 18, 15).setScale(0.78);
+      });
+      this.levelText.setPosition(10, 29).setFontSize(11);
+      this.objectiveText.setPosition(10, 43).setFontSize(10);
+
+      this.keyIcon.setPosition(w - 172, 15).setScale(0.68);
+      this.pieceIcon.setPosition(w - 150, 15).setScale(0.48);
+      this.pieceText.setPosition(w - 140, 15).setOrigin(0, 0.5);
+      this.coinIcon.setPosition(w - 96, 15).setScale(0.6);
+      this.coinText.setPosition(w - 86, 15).setOrigin(0, 0.5);
+      this.companionText.setPosition(w - 10, 35);
+      this.pauseBtn.setPosition(w - 38, 15).setFontSize(16);
+      this.muteText.setPosition(w - 10, 15).setFontSize(16);
+    } else {
+      this.hearts.forEach((heart, idx) => {
+        heart.setPosition(16 + idx * 21, 21).setScale(0.9);
+      });
+      this.levelText.setY(6).setFontSize(12);
+      this.objectiveText.setY(22).setFontSize(11);
+
+      this.keyIcon.setPosition(w - 196, 21).setScale(0.75);
+      this.pieceIcon.setPosition(w - 172, 13).setScale(0.5);
+      this.pieceText.setPosition(w - 160, 7).setOrigin(0, 0);
+      this.coinIcon.setPosition(w - 172, 30).setScale(0.65);
+      this.coinText.setPosition(w - 160, 24).setOrigin(0, 0);
+      this.companionText.setPosition(w - 64, 21);
+      this.pauseBtn.setPosition(w - 40, 21).setFontSize(14);
+      this.muteText.setPosition(w - 14, 21).setFontSize(14);
+    }
+
+    const cx = w / 2;
+    const cy = h / 2;
+    this.pauseDim.setPosition(cx, cy).setSize(w, h);
+    this.pauseTitle.setPosition(cx, cy - 34);
+    this.pauseResumeBtn.setPosition(cx, cy + 16);
+    this.pauseRestartBtn.setPosition(cx, cy + 58);
+
+    this.renderState(gameState.snapshot);
+  }
+
   private renderState(state: GameProgress): void {
+    const w = this.scale.width;
+    const compact = isCompactWidth(w);
     const activeHearts = Math.ceil(state.maxHp / HEART_UNITS);
     this.hearts.forEach((heart, idx) => {
       heart.setVisible(idx < activeHearts);
@@ -163,8 +226,8 @@ export class HudScene extends Phaser.Scene {
       heart.setFrame(fillUnits);
     });
 
-    // Shift level text if max hearts grew beyond 4
-    const textX = 114 + Math.max(0, activeHearts - 4) * 21;
+    // Shift level text if max hearts grew beyond 4 on wide layout
+    const textX = compact ? 10 : 114 + Math.max(0, activeHearts - 4) * 21;
     this.levelText.setX(textX).setText(state.levelTitle);
     this.objectiveText.setX(textX).setText(state.objective);
 
@@ -199,8 +262,8 @@ export class HudScene extends Phaser.Scene {
     const cy = this.scale.height / 2;
 
     this.pauseOverlay = this.add.container(0, 0).setDepth(200).setVisible(false);
-    const dim = this.add.rectangle(cx, cy, this.scale.width, this.scale.height, 0x070810, 0.72);
-    const title = this.add
+    this.pauseDim = this.add.rectangle(cx, cy, this.scale.width, this.scale.height, 0x070810, 0.72);
+    this.pauseTitle = this.add
       .text(cx, cy - 34, "PAUSA", {
         fontFamily: "Trebuchet MS, sans-serif",
         fontSize: "32px",
@@ -209,7 +272,7 @@ export class HudScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
-    const resumeBtn = this.add
+    this.pauseResumeBtn = this.add
       .text(cx, cy + 16, "▶ Continuar", {
         fontFamily: "Trebuchet MS, sans-serif",
         fontSize: "16px",
@@ -219,11 +282,11 @@ export class HudScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setInteractive({ useHandCursor: true });
 
-    resumeBtn.on("pointerdown", () => {
+    this.pauseResumeBtn.on("pointerdown", () => {
       if (this.isPaused) this.togglePause();
     });
 
-    const restartBtn = this.add
+    this.pauseRestartBtn = this.add
       .text(cx, cy + 58, "↺ Reiniciar aventura", {
         fontFamily: "Trebuchet MS, sans-serif",
         fontSize: "14px",
@@ -232,7 +295,7 @@ export class HudScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setInteractive({ useHandCursor: true });
 
-    restartBtn.on("pointerdown", () => {
+    this.pauseRestartBtn.on("pointerdown", () => {
       this.isPaused = false;
       this.pauseOverlay.setVisible(false);
       this.touchControls.setOverlayHidden(false);
@@ -243,7 +306,7 @@ export class HudScene extends Phaser.Scene {
       this.scene.start("PlayScene", { levelId: 1 });
     });
 
-    this.pauseOverlay.add([dim, title, resumeBtn, restartBtn]);
+    this.pauseOverlay.add([this.pauseDim, this.pauseTitle, this.pauseResumeBtn, this.pauseRestartBtn]);
   }
 
   private togglePause(): void {
